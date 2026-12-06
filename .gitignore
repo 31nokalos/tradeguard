@@ -4,6 +4,6 @@ dist/
 .dev.vars
 .wrangler/
 *.log
-data/
+/data/
 test-results/
 web/skill.md
