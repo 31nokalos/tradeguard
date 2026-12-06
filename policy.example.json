@@ -1,0 +1,23 @@
+{
+  "name": "my-agent-policy",
+  "warnDeviationBps": 100,
+  "maxDeviationBps": 300,
+  "warnImpactBps": 100,
+  "maxImpactBps": 500,
+  "minLiquidityUsd": 10000,
+  "warnLiquidityUsd": 50000,
+  "min24hVolumeUsd": 10000,
+  "minPoolAgeHours": 24,
+  "maxTop10HolderPct": 60,
+  "minGtScore": 20,
+  "maxTransferFeeBps": 0,
+  "blockFlags": ["mint_authority", "freeze_authority", "honeypot", "permanent_delegate", "non_transferable", "default_frozen", "pausable"],
+  "warnFlags": ["transfer_hook", "transfer_fee"],
+  "trustedMints": [
+    "So11111111111111111111111111111111111111112",
+    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"
+  ],
+  "onMissingData": "warn",
+  "maxQuoteAgeSlots": 150
+}

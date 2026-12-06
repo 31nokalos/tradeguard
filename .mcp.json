@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "tradeguard": {
+      "command": "node",
+      "args": ["dist/src/node/stdio.js"]
+    }
+  }
+}

@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+.dev.vars
+.wrangler/
+*.log
+data/
+test-results/
+web/skill.md

@@ -1,0 +1,256 @@
+{
+ "id": "tg_20261206143348_tl83",
+ "kind": "token_risk",
+ "createdAt": "2026-12-06T14:33:48.857Z",
+ "verdict": "BLOCK",
+ "reasons": [
+  "BLOCK Mint authority (STRK) = FvULawNPGBbuwYus74ECaQoV1oH9Tk6XPN7VPN51NYds: Still set to FvULawNPGBbuwYus74ECaQoV1oH9Tk6XPN7VPN51NYds: new supply can be minted. CoinGecko: unknown."
+ ],
+ "request": {
+  "mint": "HsRpHQn6VbyMs5b5j5SV6xQ2VvpvvCCzu19GjytVSCoz"
+ },
+ "tokens": {
+  "token": {
+   "mint": "HsRpHQn6VbyMs5b5j5SV6xQ2VvpvvCCzu19GjytVSCoz",
+   "symbol": "STRK",
+   "decimals": 9,
+   "trusted": false,
+   "priceUsd": {
+    "value": 0.067251314,
+    "unit": "USD",
+    "sources": [
+     "s2"
+    ]
+   }
+  }
+ },
+ "summary": {
+  "price_usd": {
+   "value": 0.067251314,
+   "unit": "USD",
+   "sources": [
+    "s2"
+   ]
+  },
+  "liquidity_usd": {
+   "value": 618004,
+   "unit": "USD",
+   "sources": [
+    "s3"
+   ]
+  },
+  "healthy_pools": {
+   "value": 20,
+   "sources": [
+    "s3"
+   ]
+  },
+  "excluded_pools": {
+   "value": 0,
+   "sources": [
+    "s3"
+   ]
+  },
+  "top10_holders_pct": {
+   "value": 53.94,
+   "unit": "%",
+   "sources": [
+    "s4"
+   ]
+  },
+  "gt_score": {
+   "value": 70.9,
+   "sources": [
+    "s4"
+   ]
+  },
+  "mint_authority": {
+   "value": "FvULawNPGBbuwYus74ECaQoV1oH9Tk6XPN7VPN51NYds",
+   "sources": [
+    "s1"
+   ]
+  },
+  "freeze_authority": {
+   "value": "none",
+   "sources": [
+    "s1"
+   ]
+  }
+ },
+ "checks": [
+  {
+   "id": "out.mint_authority",
+   "side": "out",
+   "label": "Mint authority (STRK)",
+   "status": "block",
+   "value": {
+    "value": "FvULawNPGBbuwYus74ECaQoV1oH9Tk6XPN7VPN51NYds",
+    "sources": [
+     "s1",
+     "s4"
+    ]
+   },
+   "threshold": "mint_authority in blockFlags",
+   "detail": "Still set to FvULawNPGBbuwYus74ECaQoV1oH9Tk6XPN7VPN51NYds: new supply can be minted. CoinGecko: unknown."
+  },
+  {
+   "id": "out.freeze_authority",
+   "side": "out",
+   "label": "Freeze authority (STRK)",
+   "status": "pass",
+   "value": {
+    "value": "none",
+    "sources": [
+     "s1",
+     "s4"
+    ]
+   },
+   "threshold": "freeze_authority in blockFlags",
+   "detail": "Revoked on-chain (null). CoinGecko: unknown."
+  },
+  {
+   "id": "out.honeypot",
+   "side": "out",
+   "label": "Honeypot flag (STRK)",
+   "status": "info",
+   "value": {
+    "value": "unknown",
+    "sources": [
+     "s4"
+    ]
+   },
+   "detail": "CoinGecko has no honeypot verdict for this token (common; not counted)."
+  },
+  {
+   "id": "out.token_program",
+   "side": "out",
+   "label": "Token program (STRK)",
+   "status": "info",
+   "value": {
+    "value": "spl-token",
+    "sources": [
+     "s1"
+    ]
+   },
+   "detail": "Classic SPL Token (no extensions)."
+  },
+  {
+   "id": "out.liquidity",
+   "side": "out",
+   "label": "Routable liquidity (STRK)",
+   "status": "pass",
+   "value": {
+    "value": 618004,
+    "sources": [
+     "s3"
+    ],
+    "unit": "USD",
+    "formula": "sum(reserve_in_usd) over healthy pools"
+   },
+   "threshold": "block < $10.0k, warn < $50.0k",
+   "detail": "$618.0k across 20 healthy pool(s); 0 excluded (wash-trade pattern, < $1k, or price outlier). Deepest: STRK / USDC on meteora ($252.3k)."
+  },
+  {
+   "id": "out.volume_24h",
+   "side": "out",
+   "label": "24h volume (STRK)",
+   "status": "pass",
+   "value": {
+    "value": 7823995,
+    "sources": [
+     "s3"
+    ],
+    "unit": "USD",
+    "formula": "sum(volume_usd.h24) over healthy pools"
+   },
+   "threshold": "warn < $10.0k",
+   "detail": "$7.82M in healthy pools; CoinGecko's token-level figure (all pools, incl. wash-traded) is $8.32M."
+  },
+  {
+   "id": "out.pool_age",
+   "side": "out",
+   "label": "Market age (STRK)",
+   "status": "pass",
+   "value": {
+    "value": 7803.8,
+    "sources": [
+     "s3"
+    ],
+    "unit": "hours",
+    "formula": "now − oldest healthy pool_created_at"
+   },
+   "threshold": "warn < 24 h",
+   "detail": "Oldest healthy pool created 2026-01-15T10:47:57Z."
+  },
+  {
+   "id": "out.top10_holders",
+   "side": "out",
+   "label": "Top-10 holders (STRK)",
+   "status": "pass",
+   "value": {
+    "value": 53.94,
+    "sources": [
+     "s4"
+    ],
+    "unit": "%"
+   },
+   "threshold": "warn > 60%",
+   "detail": "Top 10 wallets hold 53.9% (incl. pool vaults), 14008 holders, as of 2026-12-06T14:30:46Z."
+  },
+  {
+   "id": "out.gt_score",
+   "side": "out",
+   "label": "GeckoTerminal score (STRK)",
+   "status": "pass",
+   "value": {
+    "value": 70.9,
+    "sources": [
+     "s4"
+    ],
+    "unit": "/100"
+   },
+   "threshold": "warn < 20",
+   "detail": "GT score 70.9/100, verified."
+  }
+ ],
+ "sources": [
+  {
+   "id": "s1",
+   "provider": "solana-rpc",
+   "endpoint": "RPC getMultipleAccounts [\"HsRpHQn6VbyMs5b5j5SV6xQ2VvpvvCCzu19GjytVSCoz\"] @ solana-rpc.publicnode.com",
+   "fetchedAt": "2026-12-06T14:33:40.001Z",
+   "cached": false,
+   "status": 200
+  },
+  {
+   "id": "s2",
+   "provider": "coingecko",
+   "endpoint": "GET https://api.coingecko.com/api/v3/onchain/simple/networks/solana/token_price/HsRpHQn6VbyMs5b5j5SV6xQ2VvpvvCCzu19GjytVSCoz?include_market_cap=true&include_24hr_vol=true&include_total_reserve_in_usd=true",
+   "fetchedAt": "2026-12-06T14:33:43.153Z",
+   "cached": false,
+   "status": 200
+  },
+  {
+   "id": "s3",
+   "provider": "coingecko",
+   "endpoint": "GET https://api.coingecko.com/api/v3/onchain/networks/solana/tokens/HsRpHQn6VbyMs5b5j5SV6xQ2VvpvvCCzu19GjytVSCoz/pools?include=base_token,quote_token",
+   "fetchedAt": "2026-12-06T14:33:45.851Z",
+   "cached": false,
+   "status": 200
+  },
+  {
+   "id": "s4",
+   "provider": "coingecko",
+   "endpoint": "GET https://api.coingecko.com/api/v3/onchain/networks/solana/tokens/HsRpHQn6VbyMs5b5j5SV6xQ2VvpvvCCzu19GjytVSCoz/info",
+   "fetchedAt": "2026-12-06T14:33:48.857Z",
+   "cached": false,
+   "status": 200
+  }
+ ],
+ "policy": {
+  "name": "default",
+  "hash": "4206a6c0"
+ },
+ "durationMs": 8933,
+ "version": "0.1.0"
+}

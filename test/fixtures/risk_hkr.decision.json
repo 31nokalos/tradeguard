@@ -1,0 +1,256 @@
+{
+ "id": "tg_20261206143357_7eq3",
+ "kind": "token_risk",
+ "createdAt": "2026-12-06T14:33:57.845Z",
+ "verdict": "WARN",
+ "reasons": [
+  "WARN Routable liquidity (HKR) = 22529 USD: $22.5k across 1 healthy pool(s); 5 excluded (wash-trade pattern, < $1k, or price outlier). Deepest: HKR / SOL on pumpswap ($22.5k)."
+ ],
+ "request": {
+  "mint": "5DLMQuAJdQp4sWvPoNqNqLx8uEjWcFBaTLxLDRCBpump"
+ },
+ "tokens": {
+  "token": {
+   "mint": "5DLMQuAJdQp4sWvPoNqNqLx8uEjWcFBaTLxLDRCBpump",
+   "symbol": "HKR",
+   "decimals": 6,
+   "trusted": false,
+   "priceUsd": {
+    "value": 0.00011701238,
+    "unit": "USD",
+    "sources": [
+     "s2"
+    ]
+   }
+  }
+ },
+ "summary": {
+  "price_usd": {
+   "value": 0.00011701238,
+   "unit": "USD",
+   "sources": [
+    "s2"
+   ]
+  },
+  "liquidity_usd": {
+   "value": 22529,
+   "unit": "USD",
+   "sources": [
+    "s3"
+   ]
+  },
+  "healthy_pools": {
+   "value": 1,
+   "sources": [
+    "s3"
+   ]
+  },
+  "excluded_pools": {
+   "value": 5,
+   "sources": [
+    "s3"
+   ]
+  },
+  "top10_holders_pct": {
+   "value": 31.74,
+   "unit": "%",
+   "sources": [
+    "s4"
+   ]
+  },
+  "gt_score": {
+   "value": 65.8,
+   "sources": [
+    "s4"
+   ]
+  },
+  "mint_authority": {
+   "value": "none",
+   "sources": [
+    "s1"
+   ]
+  },
+  "freeze_authority": {
+   "value": "none",
+   "sources": [
+    "s1"
+   ]
+  }
+ },
+ "checks": [
+  {
+   "id": "out.mint_authority",
+   "side": "out",
+   "label": "Mint authority (HKR)",
+   "status": "pass",
+   "value": {
+    "value": "none",
+    "sources": [
+     "s1",
+     "s4"
+    ]
+   },
+   "threshold": "mint_authority in blockFlags",
+   "detail": "Revoked on-chain (null). CoinGecko: no."
+  },
+  {
+   "id": "out.freeze_authority",
+   "side": "out",
+   "label": "Freeze authority (HKR)",
+   "status": "pass",
+   "value": {
+    "value": "none",
+    "sources": [
+     "s1",
+     "s4"
+    ]
+   },
+   "threshold": "freeze_authority in blockFlags",
+   "detail": "Revoked on-chain (null). CoinGecko: no."
+  },
+  {
+   "id": "out.honeypot",
+   "side": "out",
+   "label": "Honeypot flag (HKR)",
+   "status": "info",
+   "value": {
+    "value": "unknown",
+    "sources": [
+     "s4"
+    ]
+   },
+   "detail": "CoinGecko has no honeypot verdict for this token (common; not counted)."
+  },
+  {
+   "id": "out.token_program",
+   "side": "out",
+   "label": "Token program (HKR)",
+   "status": "info",
+   "value": {
+    "value": "spl-token-2022",
+    "sources": [
+     "s1"
+    ]
+   },
+   "detail": "Token-2022 with extensions: metadataPointer, tokenMetadata."
+  },
+  {
+   "id": "out.liquidity",
+   "side": "out",
+   "label": "Routable liquidity (HKR)",
+   "status": "warn",
+   "value": {
+    "value": 22529,
+    "sources": [
+     "s3"
+    ],
+    "unit": "USD",
+    "formula": "sum(reserve_in_usd) over healthy pools"
+   },
+   "threshold": "block < $10.0k, warn < $50.0k",
+   "detail": "$22.5k across 1 healthy pool(s); 5 excluded (wash-trade pattern, < $1k, or price outlier). Deepest: HKR / SOL on pumpswap ($22.5k)."
+  },
+  {
+   "id": "out.volume_24h",
+   "side": "out",
+   "label": "24h volume (HKR)",
+   "status": "pass",
+   "value": {
+    "value": 488548,
+    "sources": [
+     "s3"
+    ],
+    "unit": "USD",
+    "formula": "sum(volume_usd.h24) over healthy pools"
+   },
+   "threshold": "warn < $10.0k",
+   "detail": "$488.5k in healthy pools; CoinGecko's token-level figure (all pools, incl. wash-traded) is $487.0k."
+  },
+  {
+   "id": "out.pool_age",
+   "side": "out",
+   "label": "Market age (HKR)",
+   "status": "pass",
+   "value": {
+    "value": 715.6,
+    "sources": [
+     "s3"
+    ],
+    "unit": "hours",
+    "formula": "now − oldest healthy pool_created_at"
+   },
+   "threshold": "warn < 24 h",
+   "detail": "Oldest healthy pool created 2026-11-06T18:55:27Z."
+  },
+  {
+   "id": "out.top10_holders",
+   "side": "out",
+   "label": "Top-10 holders (HKR)",
+   "status": "pass",
+   "value": {
+    "value": 31.74,
+    "sources": [
+     "s4"
+    ],
+    "unit": "%"
+   },
+   "threshold": "warn > 60%",
+   "detail": "Top 10 wallets hold 31.7% (incl. pool vaults), 577 holders, as of 2026-12-06T14:31:44Z."
+  },
+  {
+   "id": "out.gt_score",
+   "side": "out",
+   "label": "GeckoTerminal score (HKR)",
+   "status": "pass",
+   "value": {
+    "value": 65.8,
+    "sources": [
+     "s4"
+    ],
+    "unit": "/100"
+   },
+   "threshold": "warn < 20",
+   "detail": "GT score 65.8/100, verified."
+  }
+ ],
+ "sources": [
+  {
+   "id": "s1",
+   "provider": "solana-rpc",
+   "endpoint": "RPC getMultipleAccounts [\"5DLMQuAJdQp4sWvPoNqNqLx8uEjWcFBaTLxLDRCBpump\"] @ solana-rpc.publicnode.com",
+   "fetchedAt": "2026-12-06T14:33:48.925Z",
+   "cached": false,
+   "status": 200
+  },
+  {
+   "id": "s2",
+   "provider": "coingecko",
+   "endpoint": "GET https://api.coingecko.com/api/v3/onchain/simple/networks/solana/token_price/5DLMQuAJdQp4sWvPoNqNqLx8uEjWcFBaTLxLDRCBpump?include_market_cap=true&include_24hr_vol=true&include_total_reserve_in_usd=true",
+   "fetchedAt": "2026-12-06T14:33:52.082Z",
+   "cached": false,
+   "status": 200
+  },
+  {
+   "id": "s3",
+   "provider": "coingecko",
+   "endpoint": "GET https://api.coingecko.com/api/v3/onchain/networks/solana/tokens/5DLMQuAJdQp4sWvPoNqNqLx8uEjWcFBaTLxLDRCBpump/pools?include=base_token,quote_token",
+   "fetchedAt": "2026-12-06T14:33:54.855Z",
+   "cached": false,
+   "status": 200
+  },
+  {
+   "id": "s4",
+   "provider": "coingecko",
+   "endpoint": "GET https://api.coingecko.com/api/v3/onchain/networks/solana/tokens/5DLMQuAJdQp4sWvPoNqNqLx8uEjWcFBaTLxLDRCBpump/info",
+   "fetchedAt": "2026-12-06T14:33:57.845Z",
+   "cached": false,
+   "status": 200
+  }
+ ],
+ "policy": {
+  "name": "default",
+  "hash": "4206a6c0"
+ },
+ "durationMs": 8988,
+ "version": "0.1.0"
+}

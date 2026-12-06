@@ -1,0 +1,55 @@
+{
+  "name": "tradeguard",
+  "version": "0.1.0",
+  "description": "Pre-trade guard for AI trading agents on Solana: checks a swap against CoinGecko on-chain market data and Solana mint state, returns ALLOW / WARN / BLOCK with a source for every number.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "tradeguard": "dist/src/node/stdio.js",
+    "tradeguard-http": "dist/src/node/http.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run test/unit",
+    "test:e2e": "npm run build && vitest run test/e2e",
+    "start": "node dist/src/node/http.js",
+    "stdio": "node dist/src/node/stdio.js",
+    "dev": "tsx src/node/http.ts",
+    "demo": "node dist/demo/agent.js",
+    "fixtures": "tsx scripts/record-fixtures.ts",
+    "worker:dev": "wrangler dev --port 8802",
+    "deploy": "wrangler deploy",
+    "prepare": "tsc -p tsconfig.json",
+    "predeploy": "cp skill.md web/skill.md"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261203.1",
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.171.0"
+  },
+  "exports": {
+    ".": "./dist/src/guard.js",
+    "./plugin": "./dist/src/plugin/solana-agent-kit.js",
+    "./mcp": "./dist/src/mcp.js"
+  },
+  "files": [
+    "dist",
+    "web",
+    "skill.md",
+    "policy.example.json",
+    ".env.example",
+    "README.md",
+    "LICENSE"
+  ]
+}

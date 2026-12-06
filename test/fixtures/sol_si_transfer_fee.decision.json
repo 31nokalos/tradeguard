@@ -1,0 +1,590 @@
+{
+ "id": "tg_20261206143331_rihm",
+ "kind": "check_swap",
+ "createdAt": "2026-12-06T14:33:31.064Z",
+ "verdict": "WARN",
+ "reasons": [
+  "WARN Quote vs CoinGecko market price = 294.6 bps: Quote gives 294.6 bps less than the market (SI / SOL on meteora (AG1EhPjsBrkxQWkViuLXF6pQnHwfr9f9sdNneeoykcEJ, $280.9k liquidity)), ≈ $1.79 on $60.56; includes pool fees and price impact.",
+  "WARN Price impact = 143.3 bps: Jupiter: 143.3 bps; liquidity estimate ($61 into $909.2k of SI liquidity): 1.3 bps.",
+  "WARN Transfer fee (SI) = 100 bps: Every transfer pays 100 bps to the mint; the fee can be changed by C4Ly47vCPNNyG24uMcAHhAWGCDyh7sAJAmKgRpj87Xfe. The quote may not include it."
+ ],
+ "request": {
+  "inputMint": "So11111111111111111111111111111111111111112",
+  "outputMint": "DEW9dSN6QpWyNthphCpMmAbZP1Q4cEKR9xQXAri98WDP",
+  "amount": "1000000000",
+  "slippageBps": 100,
+  "quoteProvided": false
+ },
+ "tokens": {
+  "in": {
+   "mint": "So11111111111111111111111111111111111111112",
+   "symbol": "SOL",
+   "decimals": 9,
+   "trusted": true,
+   "priceUsd": {
+    "value": 60.564643,
+    "unit": "USD",
+    "sources": [
+     "s3"
+    ]
+   }
+  },
+  "out": {
+   "mint": "DEW9dSN6QpWyNthphCpMmAbZP1Q4cEKR9xQXAri98WDP",
+   "symbol": "SI",
+   "decimals": 6,
+   "trusted": false,
+   "priceUsd": {
+    "value": 0.016513543,
+    "unit": "USD",
+    "sources": [
+     "s3"
+    ]
+   }
+  }
+ },
+ "summary": {
+  "amount_in": {
+   "value": 1,
+   "unit": "SOL",
+   "sources": [
+    "s2"
+   ],
+   "formula": "amount / 10^decimals (decimals from the mint account)"
+  },
+  "value_in_usd": {
+   "value": 60.56,
+   "unit": "USD",
+   "sources": [
+    "s3",
+    "s2"
+   ]
+  },
+  "quote_out": {
+   "value": 3574.6409,
+   "unit": "SI",
+   "sources": [
+    "s1",
+    "s2"
+   ]
+  },
+  "reference": {
+   "value": "pair_pool",
+   "sources": [
+    "s5",
+    "s2"
+   ],
+   "note": "deepest healthy direct pool, native price"
+  },
+  "market_rate": {
+   "value": 3683.1575,
+   "unit": "SI per SOL",
+   "sources": [
+    "s5",
+    "s2"
+   ],
+   "formula": "pool base_token_price_quote_token (inverted if the pool is out/in)"
+  },
+  "quote_rate": {
+   "value": 3574.6409,
+   "unit": "SI per SOL",
+   "sources": [
+    "s1",
+    "s2"
+   ],
+   "formula": "quote_out / amount_in"
+  },
+  "market_out": {
+   "value": 3683.1575,
+   "unit": "SI",
+   "sources": [
+    "s5",
+    "s2"
+   ],
+   "formula": "amount_in × market_rate"
+  },
+  "price_in_usd": {
+   "value": 60.564643,
+   "unit": "USD",
+   "sources": [
+    "s3"
+   ]
+  },
+  "price_out_usd": {
+   "value": 0.016513543,
+   "unit": "USD",
+   "sources": [
+    "s3"
+   ]
+  },
+  "deviation_bps": {
+   "value": 294.6,
+   "unit": "bps",
+   "sources": [
+    "s1",
+    "s5",
+    "s2"
+   ],
+   "formula": "(market_out − quote_out) / market_out × 10⁴"
+  },
+  "usd_cross_deviation_bps": {
+   "value": 253.4,
+   "unit": "bps",
+   "sources": [
+    "s1",
+    "s3",
+    "s2"
+   ],
+   "formula": "same, against price_usd(in) / price_usd(out)"
+  },
+  "cost_vs_market_usd": {
+   "value": 1.792,
+   "unit": "USD",
+   "sources": [
+    "s1",
+    "s3",
+    "s5",
+    "s2"
+   ],
+   "formula": "(market_out − quote_out) × price_out_usd"
+  },
+  "jupiter_impact_bps": {
+   "value": 143.3,
+   "unit": "bps",
+   "sources": [
+    "s1"
+   ]
+  },
+  "estimated_impact_bps": {
+   "value": 1.3,
+   "unit": "bps",
+   "sources": [
+    "s4",
+    "s5",
+    "s3"
+   ],
+   "formula": "x / (L/2 + x)"
+  },
+  "liquidity_in_usd": {
+   "value": 40602423,
+   "unit": "USD",
+   "sources": [
+    "s4"
+   ]
+  },
+  "liquidity_out_usd": {
+   "value": 909226,
+   "unit": "USD",
+   "sources": [
+    "s5"
+   ]
+  },
+  "pair_pool": {
+   "value": "SI / SOL meteora AG1EhPjsBrkxQWkViuLXF6pQnHwfr9f9sdNneeoykcEJ",
+   "sources": [
+    "s5"
+   ]
+  }
+ },
+ "checks": [
+  {
+   "id": "route",
+   "side": "pair",
+   "label": "Jupiter route",
+   "status": "pass",
+   "value": {
+    "value": true,
+    "sources": [
+     "s1"
+    ]
+   },
+   "detail": "Quote available."
+  },
+  {
+   "id": "price_deviation",
+   "side": "pair",
+   "label": "Quote vs CoinGecko market price",
+   "status": "warn",
+   "value": {
+    "value": 294.6,
+    "sources": [
+     "s1",
+     "s5",
+     "s2"
+    ],
+    "unit": "bps",
+    "formula": "(market_rate − quote_rate) / market_rate × 10⁴; market_rate from the pool's native price"
+   },
+   "threshold": "warn > 100 bps, block > 300 bps (or better than market by > 100 bps: stale data)",
+   "detail": "Quote gives 294.6 bps less than the market (SI / SOL on meteora (AG1EhPjsBrkxQWkViuLXF6pQnHwfr9f9sdNneeoykcEJ, $280.9k liquidity)), ≈ $1.79 on $60.56; includes pool fees and price impact."
+  },
+  {
+   "id": "reference_agreement",
+   "side": "pair",
+   "label": "Pool price vs CoinGecko token prices",
+   "status": "info",
+   "value": {
+    "value": 42.5,
+    "sources": [
+     "s5",
+     "s2",
+     "s3",
+     "s2"
+    ],
+    "unit": "bps",
+    "formula": "(pool_rate − usd_cross_rate) / usd_cross_rate × 10⁴"
+   },
+   "threshold": "warn if |gap| > 600 bps",
+   "detail": "Against CoinGecko's USD token prices the quote deviates 253.4 bps."
+  },
+  {
+   "id": "price_impact",
+   "side": "pair",
+   "label": "Price impact",
+   "status": "warn",
+   "value": {
+    "value": 143.3,
+    "sources": [
+     "s1",
+     "s4",
+     "s5",
+     "s3"
+    ],
+    "unit": "bps",
+    "formula": "max(Jupiter priceImpactPct, x / (L/2 + x)) with x = trade USD, L = routable liquidity of the thinner token"
+   },
+   "threshold": "warn > 100 bps, block > 500 bps",
+   "detail": "Jupiter: 143.3 bps; liquidity estimate ($61 into $909.2k of SI liquidity): 1.3 bps."
+  },
+  {
+   "id": "slippage_setting",
+   "side": "pair",
+   "label": "Slippage tolerance",
+   "status": "pass",
+   "value": {
+    "value": 100,
+    "sources": [],
+    "unit": "bps",
+    "note": "from the request"
+   },
+   "threshold": "warn > 300 bps (wider tolerance = more room for MEV)",
+   "detail": "Agent allows 100 bps of slippage."
+  },
+  {
+   "id": "in.mint_authority",
+   "side": "in",
+   "label": "Mint authority (SOL)",
+   "status": "pass",
+   "value": {
+    "value": "none",
+    "sources": [
+     "s2"
+    ]
+   },
+   "threshold": "mint_authority in blockFlags",
+   "detail": "Revoked on-chain (null). CoinGecko: n/a."
+  },
+  {
+   "id": "in.freeze_authority",
+   "side": "in",
+   "label": "Freeze authority (SOL)",
+   "status": "pass",
+   "value": {
+    "value": "none",
+    "sources": [
+     "s2"
+    ]
+   },
+   "threshold": "freeze_authority in blockFlags",
+   "detail": "Revoked on-chain (null). CoinGecko: n/a."
+  },
+  {
+   "id": "in.honeypot",
+   "side": "in",
+   "label": "Honeypot flag (SOL)",
+   "status": "info",
+   "value": {
+    "value": "n/a",
+    "sources": []
+   },
+   "detail": "CoinGecko has no honeypot verdict for this token (common; not counted)."
+  },
+  {
+   "id": "in.token_program",
+   "side": "in",
+   "label": "Token program (SOL)",
+   "status": "info",
+   "value": {
+    "value": "spl-token",
+    "sources": [
+     "s2"
+    ]
+   },
+   "detail": "Classic SPL Token (no extensions)."
+  },
+  {
+   "id": "in.liquidity",
+   "side": "in",
+   "label": "Routable liquidity (SOL)",
+   "status": "pass",
+   "value": {
+    "value": 40602423,
+    "sources": [
+     "s4"
+    ],
+    "unit": "USD",
+    "formula": "sum(reserve_in_usd) over healthy pools"
+   },
+   "threshold": "block < $10.0k, warn < $50.0k",
+   "detail": "$40.60M across 7 healthy pool(s); 13 excluded (wash-trade pattern, < $1k, or price outlier). Deepest: SOL / USDC on orca ($14.10M)."
+  },
+  {
+   "id": "in.volume_24h",
+   "side": "in",
+   "label": "24h volume (SOL)",
+   "status": "pass",
+   "value": {
+    "value": 209231606,
+    "sources": [
+     "s4"
+    ],
+    "unit": "USD",
+    "formula": "sum(volume_usd.h24) over healthy pools"
+   },
+   "threshold": "warn < $10.0k",
+   "detail": "$209.23M in healthy pools; CoinGecko's token-level figure (all pools, incl. wash-traded) is $2.08B."
+  },
+  {
+   "id": "in.pool_age",
+   "side": "in",
+   "label": "Market age (SOL)",
+   "status": "pass",
+   "value": {
+    "value": 5270.6,
+    "sources": [
+     "s4"
+    ],
+    "unit": "hours",
+    "formula": "now − oldest healthy pool_created_at"
+   },
+   "threshold": "warn < 24 h",
+   "detail": "Oldest healthy pool created 2026-05-01T00:00:00Z."
+  },
+  {
+   "id": "out.mint_authority",
+   "side": "out",
+   "label": "Mint authority (SI)",
+   "status": "pass",
+   "value": {
+    "value": "none",
+    "sources": [
+     "s2",
+     "s6"
+    ]
+   },
+   "threshold": "mint_authority in blockFlags",
+   "detail": "Revoked on-chain (null). CoinGecko: unknown."
+  },
+  {
+   "id": "out.freeze_authority",
+   "side": "out",
+   "label": "Freeze authority (SI)",
+   "status": "pass",
+   "value": {
+    "value": "none",
+    "sources": [
+     "s2",
+     "s6"
+    ]
+   },
+   "threshold": "freeze_authority in blockFlags",
+   "detail": "Revoked on-chain (null). CoinGecko: unknown."
+  },
+  {
+   "id": "out.honeypot",
+   "side": "out",
+   "label": "Honeypot flag (SI)",
+   "status": "info",
+   "value": {
+    "value": "unknown",
+    "sources": [
+     "s6"
+    ]
+   },
+   "detail": "CoinGecko has no honeypot verdict for this token (common; not counted)."
+  },
+  {
+   "id": "out.transfer_fee",
+   "side": "out",
+   "label": "Transfer fee (SI)",
+   "status": "warn",
+   "value": {
+    "value": 100,
+    "sources": [
+     "s2"
+    ],
+    "unit": "bps"
+   },
+   "threshold": "≤ 0 bps",
+   "detail": "Every transfer pays 100 bps to the mint; the fee can be changed by C4Ly47vCPNNyG24uMcAHhAWGCDyh7sAJAmKgRpj87Xfe. The quote may not include it."
+  },
+  {
+   "id": "out.token_program",
+   "side": "out",
+   "label": "Token program (SI)",
+   "status": "info",
+   "value": {
+    "value": "spl-token-2022",
+    "sources": [
+     "s2"
+    ]
+   },
+   "detail": "Token-2022 with extensions: metadataPointer, transferFeeConfig, tokenMetadata."
+  },
+  {
+   "id": "out.liquidity",
+   "side": "out",
+   "label": "Routable liquidity (SI)",
+   "status": "pass",
+   "value": {
+    "value": 909226,
+    "sources": [
+     "s5"
+    ],
+    "unit": "USD",
+    "formula": "sum(reserve_in_usd) over healthy pools"
+   },
+   "threshold": "block < $10.0k, warn < $50.0k",
+   "detail": "$909.2k across 17 healthy pool(s); 3 excluded (wash-trade pattern, < $1k, or price outlier). Deepest: SI / NVDAx on raydium ($502.4k)."
+  },
+  {
+   "id": "out.volume_24h",
+   "side": "out",
+   "label": "24h volume (SI)",
+   "status": "pass",
+   "value": {
+    "value": 1027287,
+    "sources": [
+     "s5"
+    ],
+    "unit": "USD",
+    "formula": "sum(volume_usd.h24) over healthy pools"
+   },
+   "threshold": "warn < $10.0k",
+   "detail": "$1.03M in healthy pools; CoinGecko's token-level figure (all pools, incl. wash-traded) is $1.03M."
+  },
+  {
+   "id": "out.pool_age",
+   "side": "out",
+   "label": "Market age (SI)",
+   "status": "pass",
+   "value": {
+    "value": 1822.8,
+    "sources": [
+     "s5"
+    ],
+    "unit": "hours",
+    "formula": "now − oldest healthy pool_created_at"
+   },
+   "threshold": "warn < 24 h",
+   "detail": "Oldest healthy pool created 2026-09-21T15:45:01Z."
+  },
+  {
+   "id": "out.top10_holders",
+   "side": "out",
+   "label": "Top-10 holders (SI)",
+   "status": "pass",
+   "value": {
+    "value": 18.53,
+    "sources": [
+     "s6"
+    ],
+    "unit": "%"
+   },
+   "threshold": "warn > 60%",
+   "detail": "Top 10 wallets hold 18.5% (incl. pool vaults), 50692 holders, as of 2026-12-06T14:33:18Z."
+  },
+  {
+   "id": "out.gt_score",
+   "side": "out",
+   "label": "GeckoTerminal score (SI)",
+   "status": "pass",
+   "value": {
+    "value": 82,
+    "sources": [
+     "s6"
+    ],
+    "unit": "/100"
+   },
+   "threshold": "warn < 20",
+   "detail": "GT score 82.0/100, verified."
+  }
+ ],
+ "sources": [
+  {
+   "id": "s1",
+   "provider": "jupiter",
+   "endpoint": "GET https://lite-api.jup.ag/swap/v1/quote?inputMint=So11111111111111111111111111111111111111112&outputMint=DEW9dSN6QpWyNthphCpMmAbZP1Q4cEKR9xQXAri98WDP&amount=1000000000&slippageBps=100&restrictIntermediateTokens=true",
+   "fetchedAt": "2026-12-06T14:33:19.161Z",
+   "cached": false,
+   "status": 200
+  },
+  {
+   "id": "s2",
+   "provider": "solana-rpc",
+   "endpoint": "RPC getMultipleAccounts [\"So11111111111111111111111111111111111111112\",\"DEW9dSN6QpWyNthphCpMmAbZP1Q4cEKR9xQXAri98WDP\"] @ solana-rpc.publicnode.com",
+   "fetchedAt": "2026-12-06T14:33:19.179Z",
+   "cached": false,
+   "status": 200
+  },
+  {
+   "id": "s3",
+   "provider": "coingecko",
+   "endpoint": "GET https://api.coingecko.com/api/v3/onchain/simple/networks/solana/token_price/DEW9dSN6QpWyNthphCpMmAbZP1Q4cEKR9xQXAri98WDP,So11111111111111111111111111111111111111112?include_market_cap=true&include_24hr_vol=true&include_total_reserve_in_usd=true",
+   "fetchedAt": "2026-12-06T14:33:22.162Z",
+   "cached": false,
+   "status": 200
+  },
+  {
+   "id": "s4",
+   "provider": "coingecko",
+   "endpoint": "GET https://api.coingecko.com/api/v3/onchain/networks/solana/tokens/So11111111111111111111111111111111111111112/pools?include=base_token,quote_token",
+   "fetchedAt": "2026-12-06T14:33:24.855Z",
+   "cached": false,
+   "status": 200
+  },
+  {
+   "id": "s5",
+   "provider": "coingecko",
+   "endpoint": "GET https://api.coingecko.com/api/v3/onchain/networks/solana/tokens/DEW9dSN6QpWyNthphCpMmAbZP1Q4cEKR9xQXAri98WDP/pools?include=base_token,quote_token",
+   "fetchedAt": "2026-12-06T14:33:28.282Z",
+   "cached": false,
+   "status": 200
+  },
+  {
+   "id": "s6",
+   "provider": "coingecko",
+   "endpoint": "GET https://api.coingecko.com/api/v3/onchain/networks/solana/tokens/DEW9dSN6QpWyNthphCpMmAbZP1Q4cEKR9xQXAri98WDP/info",
+   "fetchedAt": "2026-12-06T14:33:31.064Z",
+   "cached": false,
+   "status": 200
+  }
+ ],
+ "policy": {
+  "name": "default",
+  "hash": "4206a6c0"
+ },
+ "route": {
+  "labels": [
+   "PancakeSwap",
+   "Meteora DLMM"
+  ],
+  "pools": [
+   "DJNtGuBGEQiUCWE8F981M2C3ZghZt2XLD8f2sQdZ6rsZ",
+   "AQeDM5qkQnr3Eq17k8ntLzSGLBjuooN45gufviUkWFmX"
+  ],
+  "contextSlot": 478216709
+ },
+ "durationMs": 11973,
+ "version": "0.1.0"
+}
