@@ -289,7 +289,7 @@ SOL → USDC.
 ## Hosted endpoint (Cloudflare Worker)
 
 `src/worker/index.ts` serves the same MCP endpoint, API and dashboard, with the decision log in D1 and the CoinGecko
-key as a Worker secret. Limits: 20 checks per minute per IP, shared Demo key. Public Solana RPCs block or rate-limit
+key as a Worker secret (if D1 is unavailable, e.g. over its free daily quota, decisions are kept in the isolate's memory and checks keep working). Limits: 20 checks per minute per IP, shared Demo key. Public Solana RPCs block or rate-limit
 Cloudflare's egress IPs, so on the hosted endpoint mint/freeze authority come from Jupiter's token API (labelled in
 the sources) and Token-2022 extensions show as "not verified", which is a WARN, never an ALLOW. Set a private RPC
 URL as `SOLANA_RPC_URL` to get full on-chain checks there. Run locally for the full checks.
