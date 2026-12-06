@@ -1,5 +1,5 @@
 {
- "id": "tg_20261206143348_sssjbvkd34",
+ "id": "tg_20261206143348_5oudwipvgb",
  "kind": "token_risk",
  "createdAt": "2026-12-06T14:33:48.858Z",
  "verdict": "WARN",
@@ -272,5 +272,5 @@
  "durationMs": 0,
  "version": "0.1.0",
  "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
- "hash": "347cfa1a6cfe627853958a122053b54dd1da659ab19b92164b6670c6838965c5"
+ "hash": "810f46321d43709cd5cbe692da62a6b23511b349e4d98c63cb18a646b80d0f2d"
 }

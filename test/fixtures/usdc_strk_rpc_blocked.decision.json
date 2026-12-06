@@ -1,5 +1,5 @@
 {
- "id": "tg_20261206144518_so2k6gt5bd",
+ "id": "tg_20261206144518_lljupcvpxr",
  "kind": "check_swap",
  "createdAt": "2026-12-06T14:45:18.530Z",
  "verdict": "BLOCK",
@@ -165,7 +165,6 @@
    "sources": [
     "s1",
     "s6",
-    "s6",
     "s5"
    ],
    "formula": "(market_out − quote_out) × price_out_usd"
@@ -182,8 +181,7 @@
    "unit": "bps",
    "sources": [
     "s4",
-    "s6",
-    "s4"
+    "s6"
    ],
    "formula": "x / (L/2 + x)"
   },
@@ -292,8 +290,7 @@
     "sources": [
      "s6",
      "s5",
-     "s4",
-     "s6"
+     "s4"
     ],
     "unit": "bps",
     "formula": "(pool_rate − usd_cross_rate) / usd_cross_rate × 10⁴"
@@ -311,8 +308,7 @@
     "sources": [
      "s1",
      "s4",
-     "s6",
-     "s4"
+     "s6"
     ],
     "unit": "bps",
     "formula": "max(Jupiter priceImpactPct, x / (L/2 + x)) with x = trade USD, L = routable liquidity of the thinner token"
@@ -720,8 +716,8 @@
   ]
  },
  "quoteHash": "eab6c753d9e0d47de96397a21412a7d1747421a40af1528202c9ad13e1f63fd5",
- "durationMs": 1,
+ "durationMs": 2,
  "version": "0.1.0",
  "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
- "hash": "8ddc07b4c6e1fe4fc90880bc179779292e44d9d09d741da4e463b1ba99fd832e"
+ "hash": "394d594ea5c6f46989cf702b7f091619b2cbf4fda69ba762ca6ea809885230dd"
 }

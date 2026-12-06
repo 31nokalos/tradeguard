@@ -137,7 +137,7 @@ executor. It has not yet been run against a live Agent Kit wallet.
 A `check_swap` result (abridged; fixture `usdc_strk_mint_authority`, recorded live, replayed by the current code):
 
 ```
-BLOCK: USDC → STRK (decision tg_20261206143307_2vri2lag6p) — BLOCK Mint authority (STRK) = FvULawNPGBbuwYus74ECaQoV1oH9Tk6XPN7VPN51NYds: Still set …
+BLOCK: USDC → STRK (decision tg_20261206143307_x73wmsfym7) — BLOCK Mint authority (STRK) = FvULawNPGBbuwYus74ECaQoV1oH9Tk6XPN7VPN51NYds: Still set …
 { "verdict": "BLOCK",
   "numbers": { "deviation_bps": "64 bps [s1,s5,s2]", "jupiter_impact_bps": "7.3 bps [s1]", "liquidity_out_usd": "618004 USD [s5]", … },
   "checks": [ { "id": "out.mint_authority", "status": "block", "value": "FvULaw…", "sources": ["s2", "s6"] }, … ],

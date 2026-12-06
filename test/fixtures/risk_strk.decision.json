@@ -1,5 +1,5 @@
 {
- "id": "tg_20261206143339_x3b4q4putj",
+ "id": "tg_20261206143339_onszcyxfti",
  "kind": "token_risk",
  "createdAt": "2026-12-06T14:33:39.924Z",
  "verdict": "BLOCK",
@@ -272,5 +272,5 @@
  "durationMs": 0,
  "version": "0.1.0",
  "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
- "hash": "bb9bda70487c98fce916ec1fbaa7cb3e370d3d626e5802ecbedb186efb3db94b"
+ "hash": "c2064584734500fc56655b687a5dc1bc5f8811263e12370ba365aefd443fab55"
 }
