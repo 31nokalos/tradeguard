@@ -24,7 +24,8 @@
     "worker:dev": "wrangler dev --port 8802",
     "deploy": "wrangler deploy",
     "prepare": "tsc -p tsconfig.json",
-    "predeploy": "cp skill.md web/skill.md"
+    "predeploy": "cp skill.md web/skill.md",
+    "verify-log": "tsx scripts/verify-log.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

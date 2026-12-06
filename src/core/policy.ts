@@ -15,14 +15,20 @@ export const FLAG_NAMES = [
   'transfer_hook', // Token-2022 transfer hook: arbitrary program runs on every transfer
   'transfer_fee', // Token-2022 transfer fee above maxTransferFeeBps
   'pausable', // Token-2022 pausable
+  'mint_close_authority', // Token-2022 mint close authority: the mint account can be closed
 ] as const;
 export type FlagName = (typeof FLAG_NAMES)[number];
 
-export const PolicySchema = z.object({
+const BASE58 = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+
+export const PolicySchema = z
+  .object({
   name: z.string().default('default'),
   /** Quote worse than CoinGecko's market price by more than this → WARN / BLOCK (bps). */
   warnDeviationBps: z.number().nonnegative().default(100),
   maxDeviationBps: z.number().nonnegative().default(300),
+  /** Worst-case fill (the quote's otherAmountThreshold = minimum output after slippage) vs market → BLOCK above this. */
+  maxWorstCaseDeviationBps: z.number().nonnegative().default(500),
   /** Price impact (max of Jupiter's figure and TradeGuard's liquidity estimate) → WARN / BLOCK (bps). */
   warnImpactBps: z.number().nonnegative().default(100),
   maxImpactBps: z.number().nonnegative().default(500),
@@ -41,14 +47,24 @@ export const PolicySchema = z.object({
   maxTransferFeeBps: z.number().nonnegative().default(0),
   /** Flags that BLOCK a buy of the token. Flags not listed here but in warnFlags WARN. */
   blockFlags: z.array(z.enum(FLAG_NAMES)).default(['mint_authority', 'freeze_authority', 'honeypot', 'permanent_delegate', 'non_transferable', 'default_frozen', 'pausable']),
-  warnFlags: z.array(z.enum(FLAG_NAMES)).default(['transfer_hook', 'transfer_fee']),
+  warnFlags: z.array(z.enum(FLAG_NAMES)).default(['transfer_hook', 'transfer_fee', 'mint_close_authority']),
   /** Mints whose issuer authorities are expected (fiat stablecoins, wSOL). Risk flags are reported but do not count. */
-  trustedMints: z.array(z.string()).default([WSOL, USDC, USDT]),
+  trustedMints: z.array(z.string().regex(BASE58, 'trustedMints must be base58 mint addresses')).default([WSOL, USDC, USDT]),
   /** What to do when a check cannot be grounded in data (source down, token unknown to CoinGecko). */
   onMissingData: z.enum(['warn', 'block']).default('warn'),
   /** If the agent supplies its own quote: max age in slots before it is considered stale (~0.4 s per slot). */
   maxQuoteAgeSlots: z.number().int().nonnegative().default(150),
-});
+  })
+  .superRefine((p, ctx) => {
+    const order = (warn: keyof typeof p, block: keyof typeof p, msg: string) => {
+      if ((p[warn] as number) > (p[block] as number)) ctx.addIssue({ code: 'custom', path: [warn], message: msg });
+    };
+    order('warnDeviationBps', 'maxDeviationBps', 'warnDeviationBps must be ≤ maxDeviationBps');
+    order('maxDeviationBps', 'maxWorstCaseDeviationBps', 'maxDeviationBps must be ≤ maxWorstCaseDeviationBps');
+    order('warnImpactBps', 'maxImpactBps', 'warnImpactBps must be ≤ maxImpactBps');
+    order('minLiquidityUsd', 'warnLiquidityUsd', 'minLiquidityUsd (block) must be ≤ warnLiquidityUsd');
+    for (const f of p.blockFlags) if (p.warnFlags.includes(f)) ctx.addIssue({ code: 'custom', path: ['warnFlags'], message: `flag ${f} is in both blockFlags and warnFlags` });
+  });
 
 export type Policy = z.infer<typeof PolicySchema>;
 export type PolicyInput = z.input<typeof PolicySchema>;

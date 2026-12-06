@@ -2,6 +2,7 @@
   "name": "my-agent-policy",
   "warnDeviationBps": 100,
   "maxDeviationBps": 300,
+  "maxWorstCaseDeviationBps": 500,
   "warnImpactBps": 100,
   "maxImpactBps": 500,
   "minLiquidityUsd": 10000,
@@ -12,7 +13,7 @@
   "minGtScore": 20,
   "maxTransferFeeBps": 0,
   "blockFlags": ["mint_authority", "freeze_authority", "honeypot", "permanent_delegate", "non_transferable", "default_frozen", "pausable"],
-  "warnFlags": ["transfer_hook", "transfer_fee"],
+  "warnFlags": ["transfer_hook", "transfer_fee", "mint_close_authority"],
   "trustedMints": [
     "So11111111111111111111111111111111111111112",
     "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",

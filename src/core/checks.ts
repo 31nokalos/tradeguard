@@ -2,7 +2,7 @@
 import type { Check, CheckStatus, Fact, MintState, TokenInfoCG, TokenMarketCG, Verdict } from './types.js';
 import type { FlagName, Policy } from './policy.js';
 import type { LiquiditySummary } from './pools.js';
-import { hoursBetween, round } from './math.js';
+import { hoursBetween, round, sig } from './math.js';
 
 export const fmtUsd = (v: number | null | undefined): string => {
   if (v == null || !Number.isFinite(v)) return 'n/a';
@@ -14,6 +14,7 @@ export const fmtUsd = (v: number | null | undefined): string => {
   if (a >= 1) return `$${v.toFixed(2)}`;
   return `$${v.toPrecision(3)}`;
 };
+export const fmtPx = (v: number): string => (v >= 1 ? `$${v.toFixed(4)}` : `$${v.toPrecision(4)}`);
 export const fmtBps = (v: number | null | undefined): string => (v == null || !Number.isFinite(v) ? 'n/a' : `${v.toFixed(1)} bps`);
 
 const fact = <T>(value: T | null, sources: string[], extra: Partial<Fact<T>> = {}): Fact<T> => ({ value, sources, ...extra });
@@ -46,6 +47,8 @@ export interface TokenFacts {
   marketSrc: string[];
   liquidity: LiquiditySummary | null;
   poolsSrc: string[];
+  /** Liquidity-weighted median USD price over healthy pools. */
+  poolPriceUsd?: number | null;
   now: Date;
 }
 
@@ -58,47 +61,60 @@ export function tokenChecks(t: TokenFacts, policy: Policy): Check[] {
   const trustedNote = t.trusted ? ' (trusted mint in policy: issuer authority expected, not counted)' : '';
 
   // --- Mint & freeze authority: on-chain mint account is authoritative; CoinGecko is the cross-check.
+  const srcName = t.mintState?.source === 'jupiter' ? "Jupiter's token API (Solana RPC unavailable)" : 'the on-chain mint account';
   for (const [flag, field, cgField, label, meaning] of [
     ['mint_authority', 'mintAuthority', 'mintAuthority', 'Mint authority', 'new supply can be minted'],
     ['freeze_authority', 'freezeAuthority', 'freezeAuthority', 'Freeze authority', 'token accounts can be frozen'],
   ] as const) {
     const id = `${side}.${flag}`;
-    if (!t.mintState) {
-      const cg = t.info?.[cgField];
+    const cg = t.info?.[cgField];
+    const authority = t.mintState ? t.mintState[field] : undefined;
+    if (authority === undefined) {
+      // Neither RPC nor the fallback reported it: CoinGecko's yes/no is the only (weaker) evidence.
       out.push({
         id, side, label: `${label} (${who})`,
         status: cg === 'yes' ? flagStatus(flag, policy, t.role, t.trusted) : cg === 'no' ? 'pass' : t.role === 'buy' && !t.trusted ? missing : 'info',
         value: fact<string>(cg ?? null, t.infoSrc),
-        detail: `Mint account could not be read on-chain; CoinGecko says ${cg ?? 'n/a'}.`,
+        detail: `${t.mintState ? `${srcName} did not report it` : 'Mint account could not be read'}; CoinGecko says ${cg ?? 'n/a'}.`,
       });
       continue;
     }
-    const authority = t.mintState[field];
-    const cg = t.info?.[cgField] ?? 'n/a';
     out.push({
       id, side, label: `${label} (${who})`,
       status: authority ? flagStatus(flag, policy, t.role, t.trusted) : 'pass',
       value: fact<string>(authority ?? 'none', [...t.mintSrc, ...t.infoSrc]),
       threshold: `${flag} in ${policy.blockFlags.includes(flag) ? 'blockFlags' : policy.warnFlags.includes(flag) ? 'warnFlags' : 'no list'}`,
       detail: authority
-        ? `Still set to ${authority}: ${meaning}${trustedNote}. CoinGecko: ${cg}.`
-        : `Revoked on-chain (null). CoinGecko: ${cg}.`,
+        ? `Still set to ${authority} (per ${srcName}): ${meaning}${trustedNote}. CoinGecko: ${cg ?? 'n/a'}.`
+        : `Not set (null) per ${srcName}. CoinGecko: ${cg ?? 'n/a'}.`,
     });
   }
 
-  // --- Honeypot flag (CoinGecko).
+  // --- Honeypot flag (CoinGecko). "unknown" from CoinGecko is common and informational; but if the token-info
+  // call itself failed, the flag is unverified, and honeypot is a block flag → unknown (never ALLOW on a buy).
   {
     const hp = t.info?.isHoneypot ?? null;
+    const infoMissing = t.info == null && !t.trusted;
     out.push({
       id: `${side}.honeypot`, side, label: `Honeypot flag (${who})`,
-      status: hp === 'yes' ? flagStatus('honeypot', policy, t.role, t.trusted) : hp === 'no' ? 'pass' : 'info',
+      status: hp === 'yes' ? flagStatus('honeypot', policy, t.role, t.trusted) : hp === 'no' ? 'pass' : infoMissing && t.role === 'buy' ? missing : 'info',
       value: fact<string>(hp ?? 'n/a', t.infoSrc),
-      detail: hp === 'yes' ? 'CoinGecko flags this token as a honeypot (sells may fail).' : hp === 'no' ? 'CoinGecko: not a honeypot.' : 'CoinGecko has no honeypot verdict for this token (common; not counted).',
+      detail:
+        hp === 'yes' ? 'CoinGecko flags this token as a honeypot (sells may fail).'
+        : hp === 'no' ? 'CoinGecko: not a honeypot.'
+        : infoMissing ? 'CoinGecko token info unavailable (request failed or token unknown): honeypot status unverified.'
+        : t.trusted ? 'Trusted mint: not checked.'
+        : 'CoinGecko has no honeypot verdict for this token (common; not counted).',
     });
   }
 
-  // --- Token-2022 extensions (on-chain).
-  if (t.mintState && t.mintState.extensionsKnown === false && t.mintState.program === 'spl-token-2022') {
+  // --- Token program and Token-2022 extensions (on-chain).
+  if (t.mintState && t.mintState.program === 'other') {
+    out.push({
+      id: `${side}.token_program`, side, label: `Token program (${who})`, status: t.trusted ? 'info' : 'warn',
+      value: fact<string>('unknown program', t.mintSrc), detail: 'Not an SPL Token or Token-2022 mint: TradeGuard cannot judge its transfer rules.',
+    });
+  } else if (t.mintState && t.mintState.extensionsKnown === false && t.mintState.program === 'spl-token-2022') {
     out.push({
       id: `${side}.extensions`, side, label: `Token-2022 extensions (${who})`,
       status: t.role === 'buy' && !t.trusted ? missing : 'info',
@@ -118,31 +134,76 @@ export function tokenChecks(t: TokenFacts, policy: Policy): Check[] {
     if (ext.nonTransferable) add('non_transferable', 'Non-transferable', true, 'Token-2022 non-transferable: it cannot be moved after you receive it.', 'yes');
     if (ext.defaultAccountState) {
       const st = ext.defaultAccountState.accountState ?? 'unknown';
-      add('default_frozen', 'Default account state', st === 'frozen', `New token accounts start ${st}.`, st);
+      add('default_frozen', 'Default account state', st !== 'initialized', `New token accounts start ${st}.`, st);
     }
     if (ext.transferHook) {
       const pid = ext.transferHook.programId ?? null;
       add('transfer_hook', 'Transfer hook', !!pid, pid ? `Program ${pid} runs on every transfer and can make transfers fail.` : 'Extension present, no hook program.', pid ?? 'none');
     }
+    if (ext.mintCloseAuthority) {
+      const ca = ext.mintCloseAuthority.closeAuthority ?? null;
+      add('mint_close_authority', 'Mint close authority', !!ca, ca ? `${ca} can close the mint account (once supply is 0) and re-create it.` : 'Extension present, close authority is null.', ca ?? 'none');
+    }
     if (ext.transferFeeConfig) {
-      const fee = ext.transferFeeConfig.newerTransferFee?.transferFeeBasisPoints ?? ext.transferFeeConfig.olderTransferFee?.transferFeeBasisPoints ?? 0;
+      // The newer fee activates at its epoch; until then the older one applies. Take the worse of both.
+      const fee = Math.max(
+        Number(ext.transferFeeConfig.newerTransferFee?.transferFeeBasisPoints ?? 0),
+        Number(ext.transferFeeConfig.olderTransferFee?.transferFeeBasisPoints ?? 0),
+      );
       const auth = ext.transferFeeConfig.transferFeeConfigAuthority;
       out.push({
         id: `${side}.transfer_fee`, side, label: `Transfer fee (${who})`,
         status: fee > policy.maxTransferFeeBps ? flagStatus('transfer_fee', policy, t.role, t.trusted) : 'pass',
-        value: fact<number>(fee, t.mintSrc, { unit: 'bps' }),
+        value: fact<number>(fee, t.mintSrc, { unit: 'bps', formula: 'max(older, newer transferFeeBasisPoints)' }),
         threshold: `≤ ${policy.maxTransferFeeBps} bps`,
-        detail: `Every transfer pays ${fee} bps to the mint${auth ? `; the fee can be changed by ${auth}` : ''}. The quote may not include it.`,
+        detail: `Every transfer pays up to ${fee} bps to the mint${auth ? `; the fee can be changed by ${auth}` : ''}. The quote may not include it.`,
       });
     }
     if (ext.pausableConfig) {
       const paused = !!ext.pausableConfig.paused;
       add('pausable', 'Pausable', true, `Token-2022 pausable${paused ? ' and currently PAUSED' : ''}: an authority can stop all transfers.`, paused ? 'paused' : 'pausable');
     }
+    for (const [name, what] of [['scaledUiAmountConfig', 'scaled UI amount'], ['interestBearingConfig', 'interest-bearing']] as const) {
+      if (!ext[name]) continue;
+      out.push({
+        id: `${side}.ui_amount_extension`, side, label: `UI amount ≠ raw amount (${who})`, status: t.trusted ? 'info' : 'warn',
+        value: fact<string>(name, t.mintSrc),
+        detail: `Token-2022 ${what} extension: displayed amounts and prices are scaled from raw amounts, so quote-vs-market math on raw amounts may be off. Not verified.`,
+      });
+    }
     out.push({
       id: `${side}.token_program`, side, label: `Token program (${who})`, status: 'info',
       value: fact<string>(prog, t.mintSrc),
       detail: prog === 'spl-token-2022' ? `Token-2022 with extensions: ${extNames.join(', ') || 'none'}.` : 'Classic SPL Token (no extensions).',
+    });
+  }
+
+  // --- USD price: healthy-pool median vs CoinGecko token_price. Stale or inconsistent → unknown.
+  {
+    const pool = t.poolPriceUsd ?? null;
+    const api = t.market?.priceUsd ?? null;
+    const gap = pool && api ? (Math.abs(api - pool) / pool) * 10_000 : null;
+    let status: CheckStatus = 'pass';
+    let detail = '';
+    if (pool && api) {
+      if (gap! <= policy.warnDeviationBps) detail = `Pool median ${fmtPx(pool)} and CoinGecko token_price ${fmtPx(api)} agree (${fmtBps(gap)} apart).`;
+      else if (gap! <= policy.maxDeviationBps) {
+        status = 'info';
+        detail = `CoinGecko token_price ${fmtPx(api)} is ${fmtBps(gap)} off the healthy-pool median ${fmtPx(pool)} (lagging aggregate); the pool median is used.`;
+      } else {
+        status = 'unknown';
+        detail = `Pool median ${fmtPx(pool)} and CoinGecko token_price ${fmtPx(api)} disagree by ${fmtBps(gap)} (> ${policy.maxDeviationBps} bps): USD values are unreliable.`;
+      }
+    } else if (pool) detail = `Healthy-pool median ${fmtPx(pool)}; CoinGecko token_price unavailable.`;
+    else {
+      status = 'unknown';
+      detail = api ? `Only CoinGecko token_price ${fmtPx(api)}; no healthy pool confirms it.` : 'No USD price from CoinGecko pools or token_price.';
+    }
+    out.push({
+      id: `${side}.usd_price`, side, label: `USD price (${who})`, status,
+      value: fact<number>(sig(pool ?? api, 8), [...t.poolsSrc, ...t.marketSrc], { unit: 'USD', formula: 'liquidity-weighted median of healthy pools; token_price as cross-check' }),
+      threshold: `token_price within ${policy.maxDeviationBps} bps of the pool median`,
+      detail,
     });
   }
 
@@ -208,6 +269,11 @@ export interface SwapFacts {
   quoteError?: string;
   quoteMismatch?: string | null;
   quoteAgeSlots?: number | null;
+  quoteAgeReason?: string;
+  /** Quote's otherAmountThreshold vs the reference market rate (positive = worse). */
+  worstCaseDeviationBps: number | null;
+  /** Trades in the last 15 min in the reference pool (or the thinner token's healthy pools). */
+  refTrades15m: number | null;
   slotSrc?: string[];
   slippageBps: number;
   /** Quote vs the reference market rate (positive = worse than market). */
@@ -238,16 +304,16 @@ export function swapChecks(s: SwapFacts, policy: Policy): Check[] {
     out.push({
       id: 'quote_match', side: 'pair', label: 'Supplied quote matches request',
       status: s.quoteMismatch ? 'block' : 'pass',
-      value: fact<boolean>(!s.quoteMismatch, s.quoteSrc), detail: s.quoteMismatch ?? 'Mints and amount match.',
+      value: fact<boolean>(!s.quoteMismatch, s.quoteSrc), detail: s.quoteMismatch ?? 'Mints, amount, swap mode and slippage match the request.',
     });
   }
   if (s.quoteAgeSlots !== undefined) {
     out.push({
       id: 'quote_age', side: 'pair', label: 'Supplied quote age',
-      status: s.quoteAgeSlots == null ? 'info' : s.quoteAgeSlots > policy.maxQuoteAgeSlots ? 'warn' : 'pass',
+      status: s.quoteAgeSlots == null ? 'unknown' : s.quoteAgeSlots > policy.maxQuoteAgeSlots ? 'warn' : 'pass',
       value: fact<number>(s.quoteAgeSlots, s.slotSrc ?? [], { unit: 'slots', formula: 'current slot − quote.contextSlot' }),
       threshold: `warn > ${policy.maxQuoteAgeSlots} slots`,
-      detail: s.quoteAgeSlots == null ? 'Quote has no contextSlot.' : `Quote is ${s.quoteAgeSlots} slots (~${(s.quoteAgeSlots * 0.4).toFixed(0)} s) old.`,
+      detail: s.quoteAgeSlots == null ? `Quote age unknown (${s.quoteAgeReason ?? 'no contextSlot or current slot'}): a stale quote cannot be ruled out.` : `Quote is ${s.quoteAgeSlots} slots (~${(s.quoteAgeSlots * 0.4).toFixed(0)} s) old.`,
     });
   }
   if (!s.quoteFound) return out;
@@ -270,24 +336,49 @@ export function swapChecks(s: SwapFacts, policy: Policy): Check[] {
             ? `Quote gives ${fmtBps(d)} less than the market (${s.refLabel})${s.costUsd != null ? `, ≈ ${fmtUsd(s.costUsd)} on ${fmtUsd(s.inUsd)}` : ''}; includes pool fees and price impact.`
             : `Quote is ${fmtBps(-d)} better than the market (${s.refLabel}), within tolerance: prices moved between snapshots.`,
   });
-  if (s.refKind === 'pair_pool' && s.crossDeviationBps != null) {
-    const gapLimit = Math.max(500, policy.maxDeviationBps * 2);
-    const big = s.refGapBps != null && Math.abs(s.refGapBps) > gapLimit;
+  // Worst case: the quote's otherAmountThreshold is the minimum the swap may fill at after slippage.
+  {
+    const w = s.worstCaseDeviationBps;
     out.push({
-      id: 'reference_agreement', side: 'pair', label: 'Pool price vs CoinGecko token prices',
-      status: big ? 'warn' : 'info',
-      value: fact<number>(round(s.refGapBps, 1), [...s.refSrc, ...s.priceSrc], { unit: 'bps', formula: '(pool_rate − usd_cross_rate) / usd_cross_rate × 10⁴' }),
-      threshold: `warn if |gap| > ${gapLimit} bps`,
-      detail: `Against CoinGecko's USD token prices the quote deviates ${fmtBps(s.crossDeviationBps)}.${big ? ' The direct pool and the broader market disagree: one pool may be pushed or data is stale.' : ''}`,
+      id: 'worst_case_deviation', side: 'pair', label: 'Worst-case fill vs market (after slippage)',
+      status: w == null ? 'unknown' : w > policy.maxWorstCaseDeviationBps ? 'block' : w > policy.maxDeviationBps ? 'warn' : 'pass',
+      value: fact<number>(round(w, 1), [...s.quoteSrc, ...s.refSrc], { unit: 'bps', formula: '(market_rate − otherAmountThreshold / amount_in) / market_rate × 10⁴' }),
+      threshold: `warn > ${policy.maxDeviationBps} bps, block > ${policy.maxWorstCaseDeviationBps} bps`,
+      detail: w == null ? 'Quote has no otherAmountThreshold (minimum output): the worst-case fill is unknown.' : `If the swap fills at the quote's minimum output it gets ${fmtBps(w)} less than the market.`,
     });
   }
-  const imp = s.jupImpactBps == null && s.estImpactBps == null ? null : Math.max(s.jupImpactBps ?? 0, s.estImpactBps ?? 0);
+  // Freshness of the reference: CoinGecko gives no price timestamp, so recent trades in the reference pool(s) are the signal.
+  {
+    const n = s.refTrades15m;
+    out.push({
+      id: 'reference_freshness', side: 'pair', label: 'Reference price freshness',
+      status: n == null || n <= 0 ? 'unknown' : 'pass',
+      value: fact<number>(n, s.refSrc, { unit: 'trades in 15 min', formula: s.refKind === 'pair_pool' ? 'reference pool transactions.m15 (buys + sells)' : 'min over both tokens of healthy-pool transactions.m15' }),
+      threshold: '≥ 1 trade in the last 15 min',
+      detail: n == null ? 'No pool activity data: the reference price may be stale.' : n <= 0 ? 'No trades in the last 15 minutes: the reference price may be stale.' : `${n} trades in the last 15 minutes.`,
+    });
+  }
+  if (s.refKind === 'pair_pool' && s.crossDeviationBps != null) {
+    const gapLimit = policy.maxDeviationBps;
+    const big = s.refGapBps != null && Math.abs(s.refGapBps) > gapLimit;
+    out.push({
+      id: 'reference_agreement', side: 'pair', label: 'Pair pool vs USD cross rate',
+      status: big ? 'warn' : 'info',
+      value: fact<number>(round(s.refGapBps, 1), [...s.refSrc, ...s.priceSrc], { unit: 'bps', formula: '(pool_rate − usd_cross_rate) / usd_cross_rate × 10⁴' }),
+      threshold: `warn if |gap| > ${gapLimit} bps (policy maxDeviationBps)`,
+      detail: `Against the tokens' USD prices the quote deviates ${fmtBps(s.crossDeviationBps)}.${big ? ' The direct pool and the broader market disagree: one pool may be pushed or data is stale.' : ''}`,
+    });
+  }
+  // Both figures are needed: Jupiter's keyless quote often reports 0, so without the liquidity estimate impact is unknown.
+  const imp = s.estImpactBps == null ? null : Math.max(s.jupImpactBps ?? 0, s.estImpactBps);
   out.push({
     id: 'price_impact', side: 'pair', label: 'Price impact',
     status: imp == null ? 'unknown' : imp > policy.maxImpactBps ? 'block' : imp > policy.warnImpactBps ? 'warn' : 'pass',
     value: fact<number>(round(imp, 1), [...s.quoteSrc, ...s.liqSrc], { unit: 'bps', formula: 'max(Jupiter priceImpactPct, x / (L/2 + x)) with x = trade USD, L = routable liquidity of the thinner token' }),
     threshold: `warn > ${policy.warnImpactBps} bps, block > ${policy.maxImpactBps} bps`,
-    detail: `Jupiter: ${fmtBps(s.jupImpactBps)}; liquidity estimate${s.estImpactSide ? ` (${s.estImpactSide})` : ''}: ${fmtBps(s.estImpactBps)}.`,
+    detail: s.estImpactBps == null
+      ? `Jupiter: ${fmtBps(s.jupImpactBps)}; no liquidity estimate (trade USD value or pool liquidity unavailable), so impact is unverified.`
+      : `Jupiter: ${fmtBps(s.jupImpactBps)}; liquidity estimate${s.estImpactSide ? ` (${s.estImpactSide})` : ''}: ${fmtBps(s.estImpactBps)}.`,
   });
   out.push({
     id: 'slippage_setting', side: 'pair', label: 'Slippage tolerance',

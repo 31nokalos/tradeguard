@@ -80,7 +80,7 @@ describe('check_swap on recorded mainnet data', () => {
   });
 
   it('policy is user-configurable: a stricter policy turns the SI WARN into BLOCK', async () => {
-    const { guard } = replayGuard('sol_si_transfer_fee', { name: 'strict', maxDeviationBps: 150, blockFlags: ['mint_authority', 'freeze_authority', 'honeypot', 'transfer_fee'] });
+    const { guard } = replayGuard('sol_si_transfer_fee', { name: 'strict', maxDeviationBps: 150, blockFlags: ['mint_authority', 'freeze_authority', 'honeypot', 'transfer_fee'], warnFlags: ['transfer_hook'] });
     const d = await guard.checkSwap(req('sol_si_transfer_fee'));
     expect(d.verdict).toBe('BLOCK');
     expect(d.policy.name).toBe('strict');
@@ -88,7 +88,7 @@ describe('check_swap on recorded mainnet data', () => {
   });
 
   it('a looser policy can allow the thin trade only if the human raises every limit', async () => {
-    const { guard } = replayGuard('sol_hkr_thin', { maxImpactBps: 5000, maxDeviationBps: 5000, warnImpactBps: 5000, warnDeviationBps: 5000, minLiquidityUsd: 1000, warnLiquidityUsd: 1000 });
+    const { guard } = replayGuard('sol_hkr_thin', { maxImpactBps: 5000, maxDeviationBps: 5000, maxWorstCaseDeviationBps: 6000, warnImpactBps: 5000, warnDeviationBps: 5000, minLiquidityUsd: 1000, warnLiquidityUsd: 1000 });
     const d = await guard.checkSwap(req('sol_hkr_thin'));
     expect(d.verdict).toBe('ALLOW');
   });

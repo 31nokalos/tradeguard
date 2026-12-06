@@ -1,7 +1,8 @@
 // TradeGuard: fetch the facts for a swap, run the checks, decide, log. Runtime-agnostic (Node + Workers).
 import type { Check, Decision, Fact, JupiterQuote, MintState, SourceRef, SwapRequest, TokenSummary } from './core/types.js';
 import { type Policy, policyHash, WSOL, USDC, USDT } from './core/policy.js';
-import { classifyPools, pairPool, parsePools, summarizeLiquidity, type LiquiditySummary, type PoolVerdict } from './core/pools.js';
+import { classifyPools, healthyTrades15m, pairPool, parsePools, poolUsdPrice, summarizeLiquidity, type LiquiditySummary, type PoolVerdict } from './core/pools.js';
+import { quoteHash } from './core/hash.js';
 import { parseTokenInfo, parseTokenPrices } from './core/cg-parse.js';
 import { cpImpactBps, crossRate, deviationBps, impliedRate, jupiterImpactBps, round, sig, toUi } from './core/math.js';
 import { decide, swapChecks, tokenChecks, type Role } from './core/checks.js';
@@ -87,20 +88,26 @@ export class TradeGuard {
     ]);
 
     const now = this.now();
+    const ids = (...xs: Array<Settled<any> | null>) => xs.flatMap((x) => (x && x.src ? [x.src] : []));
     const mintIn = mints.ok ? mints.value.data[inM] : null;
     const mintOut = mints.ok ? mints.value.data[outM] : null;
     const market = prices.ok ? parseTokenPrices(prices.value.data, [inM, outM]) : null;
-    const pIn = market?.[inM]?.priceUsd ?? null;
-    const pOut = market?.[outM]?.priceUsd ?? null;
     const vIn = poolsIn.ok ? classifyPools(parsePools(poolsIn.value.data), inM, undefined, now) : null;
     const vOut = poolsOut.ok ? classifyPools(parsePools(poolsOut.value.data), outM, undefined, now) : null;
+    // USD prices: liquidity-weighted median of healthy pools (fresh: pools reprice on every trade); CoinGecko's
+    // token_price only when no pool price exists, and checked against it otherwise (see the usd_price checks).
+    const poolPxIn = poolUsdPrice(vIn, inM);
+    const poolPxOut = poolUsdPrice(vOut, outM);
+    const pIn = poolPxIn ?? market?.[inM]?.priceUsd ?? null;
+    const pOut = poolPxOut ?? market?.[outM]?.priceUsd ?? null;
+    const usdSrcIn = poolPxIn != null ? ids(poolsIn) : ids(prices);
+    const usdSrcOut = poolPxOut != null ? ids(poolsOut) : ids(prices);
     const liqIn = vIn ? summarizeLiquidity(vIn, inM) : null;
     const liqOut = vOut ? summarizeLiquidity(vOut, outM) : null;
     const iIn = infoIn?.ok ? parseTokenInfo(infoIn.value.data) : null;
     const iOut = infoOut?.ok ? parseTokenInfo(infoOut.value.data) : null;
     const symIn = KNOWN_SYMBOLS[inM] ?? iIn?.symbol ?? symbolFromPools(vIn, inM) ?? null;
     const symOut = KNOWN_SYMBOLS[outM] ?? iOut?.symbol ?? symbolFromPools(vOut, outM) ?? null;
-    const ids = (...xs: Array<Settled<any> | null>) => xs.flatMap((x) => (x && x.src ? [x.src] : []));
 
     // --- Quote math
     const q = quote.ok ? quote.value.data : null;
@@ -114,6 +121,9 @@ export class TradeGuard {
       if (q?.outputMint !== outM) problems.push(`quote.outputMint ${q?.outputMint} ≠ ${outM}`);
       if (q?.inAmount !== req.amount) problems.push(`quote.inAmount ${q?.inAmount} ≠ ${req.amount}`);
       if (q?.swapMode && q.swapMode !== 'ExactIn') problems.push(`swapMode ${q.swapMode} (only ExactIn is checked)`);
+      // The quote's own slippage decides its minimum output (otherAmountThreshold): it must be the one requested.
+      if (q?.slippageBps == null) problems.push('quote.slippageBps missing');
+      else if (Number(q.slippageBps) !== req.slippageBps) problems.push(`quote.slippageBps ${q.slippageBps} ≠ requested ${req.slippageBps}`);
       quoteMismatch = problems.length ? problems.join('; ') : null;
     }
     const inUi = q && decIn != null ? toUi(q.inAmount, decIn) : decIn != null ? toUi(req.amount, decIn) : null;
@@ -127,7 +137,12 @@ export class TradeGuard {
     const pairSrc = pp ? (vOut?.some((v) => v.pool === pp.pool) ? ids(poolsOut) : ids(poolsIn)) : [];
     const refRate = pp ? pp.rate : crossRateV;
     const refKind: 'pair_pool' | 'usd_cross' | null = pp ? 'pair_pool' : crossRateV != null ? 'usd_cross' : null;
-    const refSrc = pp ? [...pairSrc, ...ids(mints)] : ids(prices, mints);
+    const refSrc = pp ? [...pairSrc, ...ids(mints)] : [...new Set([...usdSrcIn, ...usdSrcOut, ...ids(mints)])];
+    const minOutUi = q?.otherAmountThreshold != null && decOut != null && /^\d+$/.test(String(q.otherAmountThreshold)) ? toUi(String(q.otherAmountThreshold), decOut) : null;
+    const worstDev = inUi != null && minOutUi != null ? deviationBps(impliedRate(inUi, minOutUi), refRate) : null;
+    const t15In = healthyTrades15m(vIn);
+    const t15Out = healthyTrades15m(vOut);
+    const refTrades15m = pp ? pp.pool.txM15 : t15In == null || t15Out == null ? null : Math.min(t15In, t15Out);
     const dev = deviationBps(quoteRate, refRate);
     const crossDev = pp ? deviationBps(quoteRate, crossRateV) : null;
     const refGap = pp && crossRateV ? ((pp.rate - crossRateV) / crossRateV) * 10_000 : null;
@@ -149,6 +164,8 @@ export class TradeGuard {
     }
     const currentSlot = slot && slot.ok ? (slot.value.data as number) : null;
     const quoteAge = req.quote ? (currentSlot != null && q?.contextSlot ? Math.max(0, currentSlot - q.contextSlot) : null) : undefined;
+    const quoteAgeReason = !req.quote ? undefined : !q?.contextSlot ? 'quote has no contextSlot' : currentSlot == null ? 'current slot unavailable (Solana RPC)' : undefined;
+    const qHash = q ? await quoteHash(q) : undefined;
 
     const checks: Check[] = [
       ...swapChecks(
@@ -158,13 +175,16 @@ export class TradeGuard {
           quoteError: quote.ok ? (quote.value.source as any).error : quote.error,
           quoteMismatch,
           quoteAgeSlots: quoteAge,
+          quoteAgeReason,
+          worstCaseDeviationBps: worstDev,
+          refTrades15m,
           slotSrc: ids(slot),
           slippageBps: req.slippageBps,
           deviationBps: dev,
           refKind,
-          refLabel: pp ? `${pp.pool.name} on ${pp.pool.dex} (${pp.pool.address}, ${fmtUsdShort(pp.pool.reserveUsd)} liquidity)` : 'CoinGecko on-chain USD prices of both tokens',
+          refLabel: pp ? `${pp.pool.name} on ${pp.pool.dex} (${pp.pool.address}, ${fmtUsdShort(pp.pool.reserveUsd)} liquidity)` : 'USD prices of both tokens (healthy-pool medians)',
           refSrc,
-          priceSrc: ids(prices, mints),
+          priceSrc: [...new Set([...usdSrcIn, ...usdSrcOut])],
           costUsd,
           inUsd,
           crossDeviationBps: crossDev,
@@ -172,35 +192,38 @@ export class TradeGuard {
           jupImpactBps: jupImp,
           estImpactBps: estImp,
           estImpactSide: estSide,
-          liqSrc: ids(poolsIn, poolsOut, prices),
+          liqSrc: [...ids(poolsIn, poolsOut), ...usdSrcIn],
         },
         this.deps.policy,
       ),
-      ...tokenChecks(this.tokenFacts('in', 'sell', inM, symIn, trustedIn, mints, prices, poolsIn, infoIn, mintIn, iIn, market?.[inM] ?? null, liqIn, now), policy),
-      ...tokenChecks(this.tokenFacts('out', 'buy', outM, symOut, trustedOut, mints, prices, poolsOut, infoOut, mintOut, iOut, market?.[outM] ?? null, liqOut, now), policy),
+      ...tokenChecks({ ...this.tokenFacts('in', 'sell', inM, symIn, trustedIn, mints, prices, poolsIn, infoIn, mintIn, iIn, market?.[inM] ?? null, liqIn, now), poolPriceUsd: poolPxIn }, policy),
+      ...tokenChecks({ ...this.tokenFacts('out', 'buy', outM, symOut, trustedOut, mints, prices, poolsOut, infoOut, mintOut, iOut, market?.[outM] ?? null, liqOut, now), poolPriceUsd: poolPxOut }, policy),
     ];
     // Upstream failures are facts too: list them so "NO DATA" verdicts explain themselves.
     const { verdict, reasons } = decide(checks, policy);
 
     const summary: Record<string, Fact<number | string | null>> = {
       amount_in: { value: sig(inUi, 8), unit: symIn ?? '', sources: ids(mints), formula: 'amount / 10^decimals (decimals from the mint account)' },
-      value_in_usd: { value: round(inUsd, 2), unit: 'USD', sources: ids(prices, mints) },
+      value_in_usd: { value: round(inUsd, 2), unit: 'USD', sources: [...usdSrcIn, ...ids(mints)], formula: 'amount_in × price_in_usd' },
       quote_out: { value: sig(outUi, 8), unit: symOut ?? '', sources: ids(quote, mints) },
+      min_out: { value: sig(minOutUi, 8), unit: symOut ?? '', sources: ids(quote, mints), formula: 'quote otherAmountThreshold (after slippage)' },
       reference: { value: refKind, sources: refSrc, note: refKind === 'pair_pool' ? 'deepest healthy direct pool, native price' : 'CoinGecko on-chain USD prices' },
       market_rate: { value: sig(refRate, 8), unit: `${symOut ?? 'out'} per ${symIn ?? 'in'}`, sources: refSrc, formula: refKind === 'pair_pool' ? 'pool base_token_price_quote_token (inverted if the pool is out/in)' : 'price_usd(in) / price_usd(out)' },
       quote_rate: { value: sig(quoteRate, 8), unit: `${symOut ?? 'out'} per ${symIn ?? 'in'}`, sources: ids(quote, mints), formula: 'quote_out / amount_in' },
       market_out: { value: sig(marketOutUi, 8), unit: symOut ?? '', sources: refSrc, formula: 'amount_in × market_rate' },
-      price_in_usd: { value: sig(pIn, 8), unit: 'USD', sources: ids(prices) },
-      price_out_usd: { value: sig(pOut, 8), unit: 'USD', sources: ids(prices) },
+      price_in_usd: { value: sig(pIn, 8), unit: 'USD', sources: usdSrcIn, formula: poolPxIn != null ? 'healthy-pool median' : 'CoinGecko token_price' },
+      price_out_usd: { value: sig(pOut, 8), unit: 'USD', sources: usdSrcOut, formula: poolPxOut != null ? 'healthy-pool median' : 'CoinGecko token_price' },
       deviation_bps: { value: round(dev, 1), unit: 'bps', sources: [...ids(quote), ...refSrc], formula: '(market_out − quote_out) / market_out × 10⁴' },
-      usd_cross_deviation_bps: { value: round(crossDev, 1), unit: 'bps', sources: ids(quote, prices, mints), formula: 'same, against price_usd(in) / price_usd(out)' },
-      cost_vs_market_usd: { value: round(costUsd, 4), unit: 'USD', sources: [...ids(quote, prices), ...refSrc], formula: '(market_out − quote_out) × price_out_usd' },
+      worst_case_deviation_bps: { value: round(worstDev, 1), unit: 'bps', sources: [...ids(quote), ...refSrc], formula: '(market_out − min_out) / market_out × 10⁴' },
+      usd_cross_deviation_bps: { value: round(crossDev, 1), unit: 'bps', sources: [...ids(quote, mints), ...usdSrcIn, ...usdSrcOut], formula: 'same, against price_usd(in) / price_usd(out)' },
+      cost_vs_market_usd: { value: round(costUsd, 4), unit: 'USD', sources: [...ids(quote), ...usdSrcOut, ...refSrc], formula: '(market_out − quote_out) × price_out_usd' },
       jupiter_impact_bps: { value: round(jupImp, 1), unit: 'bps', sources: ids(quote) },
-      estimated_impact_bps: { value: round(estImp, 1), unit: 'bps', sources: ids(poolsIn, poolsOut, prices), formula: 'x / (L/2 + x)' },
+      estimated_impact_bps: { value: round(estImp, 1), unit: 'bps', sources: [...ids(poolsIn, poolsOut), ...usdSrcIn], formula: 'x / (L/2 + x)' },
       liquidity_in_usd: { value: round(liqIn?.routableLiquidityUsd ?? null, 0), unit: 'USD', sources: ids(poolsIn) },
       liquidity_out_usd: { value: round(liqOut?.routableLiquidityUsd ?? null, 0), unit: 'USD', sources: ids(poolsOut) },
     };
     if (pp) summary.pair_pool = { value: `${pp.pool.name} ${pp.pool.dex} ${pp.pool.address}`, sources: pairSrc };
+    if (qHash) summary.quote_hash = { value: qHash, sources: ids(quote), formula: 'sha256(canonical JSON of the checked quote)' };
 
     const d: Decision = {
       id: newDecisionId(now),
@@ -210,8 +233,8 @@ export class TradeGuard {
       reasons,
       request: { inputMint: inM, outputMint: outM, amount: req.amount, slippageBps: req.slippageBps, quoteProvided: !!req.quote, ...(req.agentNote ? { agentNote: req.agentNote.slice(0, 300) } : {}) },
       tokens: {
-        in: tokenSummary(inM, symIn, decIn, trustedIn, pIn, ids(prices)),
-        out: tokenSummary(outM, symOut, decOut, trustedOut, pOut, ids(prices)),
+        in: tokenSummary(inM, symIn, decIn, trustedIn, pIn, usdSrcIn),
+        out: tokenSummary(outM, symOut, decOut, trustedOut, pOut, usdSrcOut),
       },
       summary,
       checks,
@@ -220,6 +243,8 @@ export class TradeGuard {
       route: q
         ? { labels: (q.routePlan ?? []).map((r) => r.swapInfo.label ?? '?'), pools: (q.routePlan ?? []).map((r) => r.swapInfo.ammKey), contextSlot: q.contextSlot ?? null }
         : undefined,
+      quote: q ?? undefined,
+      quoteHash: qHash,
       durationMs: Date.now() - t0,
       version: VERSION,
     };
@@ -247,7 +272,8 @@ export class TradeGuard {
     const liq = v ? summarizeLiquidity(v, mint) : null;
     const inf = info.ok ? parseTokenInfo(info.value.data) : null;
     const sym = KNOWN_SYMBOLS[mint] ?? inf?.symbol ?? symbolFromPools(v, mint) ?? null;
-    const checks = tokenChecks(this.tokenFacts('out', 'buy', mint, sym, trusted, mints, prices, pools, info, ms, inf, market, liq, now), policy);
+    const poolPx = poolUsdPrice(v, mint);
+    const checks = tokenChecks({ ...this.tokenFacts('out', 'buy', mint, sym, trusted, mints, prices, pools, info, ms, inf, market, liq, now), poolPriceUsd: poolPx }, policy);
     const { verdict, reasons } = decide(checks, policy);
     const ids = (...xs: Array<Settled<any> | null>) => xs.flatMap((x) => (x && x.src ? [x.src] : []));
     const d: Decision = {
@@ -257,16 +283,16 @@ export class TradeGuard {
       verdict,
       reasons,
       request: { mint },
-      tokens: { token: tokenSummary(mint, sym, ms?.decimals ?? null, trusted, market?.priceUsd ?? null, ids(prices)) },
+      tokens: { token: tokenSummary(mint, sym, ms?.decimals ?? null, trusted, poolPx ?? market?.priceUsd ?? null, poolPx != null ? ids(pools) : ids(prices)) },
       summary: {
-        price_usd: { value: sig(market?.priceUsd ?? null, 8), unit: 'USD', sources: ids(prices) },
+        price_usd: { value: sig(poolPx ?? market?.priceUsd ?? null, 8), unit: 'USD', sources: poolPx != null ? ids(pools) : ids(prices), formula: poolPx != null ? 'healthy-pool median' : 'CoinGecko token_price' },
         liquidity_usd: { value: round(liq?.routableLiquidityUsd ?? null, 0), unit: 'USD', sources: ids(pools) },
         healthy_pools: { value: liq?.healthyPools ?? null, sources: ids(pools) },
         excluded_pools: { value: liq?.excludedPools ?? null, sources: ids(pools) },
         top10_holders_pct: { value: round(inf?.top10HolderPct ?? null, 2), unit: '%', sources: ids(info) },
         gt_score: { value: round(inf?.gtScore ?? null, 1), sources: ids(info) },
-        mint_authority: { value: ms ? ms.mintAuthority ?? 'none' : null, sources: ids(mints) },
-        freeze_authority: { value: ms ? ms.freezeAuthority ?? 'none' : null, sources: ids(mints) },
+        mint_authority: { value: ms && ms.mintAuthority !== undefined ? ms.mintAuthority ?? 'none' : null, sources: ids(mints) },
+        freeze_authority: { value: ms && ms.freezeAuthority !== undefined ? ms.freezeAuthority ?? 'none' : null, sources: ids(mints) },
       },
       checks,
       sources: log.refs,

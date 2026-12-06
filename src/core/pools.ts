@@ -32,6 +32,8 @@ export function parsePools(json: any): PoolCG[] {
       reserveUsd: num(a.reserve_in_usd) ?? 0,
       volumeH24Usd: num(a.volume_usd?.h24) ?? 0,
       txH24: (num(tx.buys) ?? 0) + (num(tx.sells) ?? 0),
+      txM15: (num(a.transactions?.m15?.buys) ?? 0) + (num(a.transactions?.m15?.sells) ?? 0),
+      txH1: (num(a.transactions?.h1?.buys) ?? 0) + (num(a.transactions?.h1?.sells) ?? 0),
       uniqueTradersH24: num(tx.unique_traders) ?? (num(tx.buyers) ?? 0) + (num(tx.sellers) ?? 0),
       createdAt: a.pool_created_at ?? null,
       basePriceUsd: num(a.base_token_price_usd),
@@ -166,4 +168,17 @@ export function pairPool(verdicts: PoolVerdict[], inMint: string, outMint: strin
     return { pool: p, rate };
   }
   return null;
+}
+
+/** USD price of `mint` from its healthy pools (liquidity-weighted median). Pools reprice on every trade, so this
+ *  tracks the market more closely than an aggregated token price that can lag. */
+export function poolUsdPrice(verdicts: PoolVerdict[] | null, mint: string): number | null {
+  if (!verdicts) return null;
+  return weightedMedian(verdicts.filter((v) => v.healthy && v.tokenPriceUsd != null).map((v) => [v.tokenPriceUsd as number, v.pool.reserveUsd]));
+}
+
+/** Trades in the last 15 minutes across the healthy pools of a token (freshness of its pool prices). */
+export function healthyTrades15m(verdicts: PoolVerdict[] | null): number | null {
+  if (!verdicts) return null;
+  return verdicts.filter((v) => v.healthy).reduce((s, v) => s + v.pool.txM15, 0);
 }

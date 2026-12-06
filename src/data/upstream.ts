@@ -80,6 +80,9 @@ export interface CoinGeckoOptions {
   cache?: CacheStore;
   limiter?: RateLimiter;
   now?: () => Date;
+  /** Called before every network call (cache misses only). Return false to refuse: a global budget shared
+   *  by several processes / isolates (the Worker keeps a per-minute counter in the Cache API). */
+  budget?: () => Promise<boolean>;
 }
 
 export const CG_DEMO_BASE = 'https://api.coingecko.com/api/v3';
@@ -124,6 +127,12 @@ export class CoinGecko {
     let lastErr = '';
     for (let attempt = 0; attempt < 3; attempt++) {
       await this.limiter.take();
+      if (this.opts.budget && !(await this.opts.budget())) {
+        this.stats.rateLimited++;
+        throw new UpstreamError('CoinGecko call budget for this minute is used up', {
+          provider: 'coingecko', endpoint: `GET ${url}`, fetchedAt: this.now().toISOString(), cached: false, status: 'error', error: 'global per-minute CoinGecko budget exhausted (try again in a minute)',
+        });
+      }
       this.stats.calls++;
       let res: Response;
       try {
@@ -231,8 +240,10 @@ export class Jupiter {
             program: t.tokenProgram === 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb' ? 'spl-token-2022' : t.tokenProgram === 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA' ? 'spl-token' : 'other',
             decimals: t.decimals,
             supply: '',
-            mintAuthority: t.mintAuthority ?? null,
-            freezeAuthority: t.freezeAuthority ?? null,
+            // A field missing from Jupiter's JSON is unknown, not revoked.
+            mintAuthority: 'mintAuthority' in t ? (t.mintAuthority ?? null) : undefined,
+            freezeAuthority: 'freezeAuthority' in t ? (t.freezeAuthority ?? null) : undefined,
+            source: 'jupiter',
             extensions: {},
             extensionsKnown: false,
           }
@@ -353,5 +364,6 @@ export function parseMintAccount(mint: string, acc: any): MintState | null {
     freezeAuthority: info.freezeAuthority ?? null,
     extensions,
     extensionsKnown: true,
+    source: 'rpc',
   };
 }

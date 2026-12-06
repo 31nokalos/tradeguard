@@ -1,4 +1,6 @@
-// Solana Agent Kit (v2) plugin: exposes TradeGuard as actions and wraps `trade` so a swap only runs on ALLOW.
+// Solana Agent Kit (v2) plugin: exposes TradeGuard as actions, and `guardedTrade` executes a swap only on ALLOW,
+// and then only the exact Jupiter quote that was checked (verified by its SHA-256 quoteHash). It never calls the
+// token plugin's trade(), because that would fetch a new, unchecked quote.
 // Structurally typed (no dependency on solana-agent-kit): pass the plugin to `agent.use(...)`.
 //
 //   import { SolanaAgentKit } from 'solana-agent-kit';
@@ -9,12 +11,36 @@
 import { z } from 'zod';
 import type { TradeGuard } from '../guard.js';
 import { compactDecision } from '../mcp.js';
+import { quoteHash } from '../core/hash.js';
+import type { JupiterQuote } from '../core/types.js';
 
 /** The subset of SolanaAgentKit this plugin touches. */
 export interface AgentLike {
   methods?: Record<string, (...args: any[]) => any>;
-  connection?: { getParsedAccountInfo?: (...a: any[]) => Promise<any> };
+  connection?: { sendRawTransaction?: (raw: Uint8Array, opts?: any) => Promise<string>; confirmTransaction?: (...a: any[]) => Promise<any> };
+  wallet?: { publicKey?: { toBase58(): string }; signTransaction?: <T>(tx: T) => Promise<T> };
 }
+
+/** Builds, signs and sends the swap for exactly this quote; returns the signature. */
+export type QuoteExecutor = (agent: AgentLike, quote: JupiterQuote) => Promise<string>;
+
+/** Default executor: Jupiter /swap/v1/swap for the checked quoteResponse, signed by the agent's wallet. */
+export const jupiterExecutor: QuoteExecutor = async (agent, quote) => {
+  const user = agent.wallet?.publicKey?.toBase58();
+  if (!user || !agent.wallet?.signTransaction || !agent.connection?.sendRawTransaction) throw new Error('agent has no wallet/connection to sign and send');
+  const res = await fetch('https://lite-api.jup.ag/swap/v1/swap', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ quoteResponse: quote, userPublicKey: user, dynamicComputeUnitLimit: true, wrapAndUnwrapSol: true }),
+  });
+  const j: any = await res.json();
+  if (!res.ok || !j.swapTransaction) throw new Error(`Jupiter swap build failed: ${j?.error ?? res.status}`);
+  const web3 = 'solana' + '/web3.js'; // optional peer dependency, present wherever Solana Agent Kit is
+  const { VersionedTransaction } = await import('@' + web3);
+  const tx = VersionedTransaction.deserialize(Uint8Array.from(atob(j.swapTransaction), (c) => c.charCodeAt(0)));
+  const signed: any = await agent.wallet.signTransaction(tx);
+  return agent.connection.sendRawTransaction(signed.serialize(), { maxRetries: 2 });
+};
 
 export interface ActionLike {
   name: string;
@@ -46,7 +72,8 @@ async function decimalsOf(guard: TradeGuard, m: string): Promise<number> {
 /**
  * @param getGuard lazily returns a TradeGuard (default: the Node config from env / policy.json).
  */
-export function createTradeGuardPlugin(getGuard?: () => TradeGuard | Promise<TradeGuard>): PluginLike {
+export function createTradeGuardPlugin(getGuard?: () => TradeGuard | Promise<TradeGuard>, opts: { execute?: QuoteExecutor } = {}): PluginLike {
+  const execute = opts.execute ?? jupiterExecutor;
   let guardP: Promise<TradeGuard> | null = null;
   const guard = () =>
     (guardP ??= getGuard ? Promise.resolve(getGuard()) : import('../node/config.js').then((m) => m.createGuard().guard));
@@ -54,17 +81,17 @@ export function createTradeGuardPlugin(getGuard?: () => TradeGuard | Promise<Tra
   const checkSwap = async (inputMint: string, outputMint: string, amount: string, slippageBps = 50) =>
     compactDecision(await (await guard()).checkSwap({ inputMint, outputMint, amount, slippageBps }));
 
-  /** Same signature as the token plugin's trade(agent, outputMint, inputAmount, inputMint?, slippageBps?). */
+  /** Same arguments as the token plugin's trade(agent, outputMint, inputAmount, inputMint?, slippageBps?). */
   const guardedTrade = async (agent: AgentLike, outputMint: string, inputAmount: number, inputMint: string = WSOL, slippageBps = 50) => {
     const g = await guard();
     const dec = await decimalsOf(g, inputMint);
     const amount = BigInt(Math.round(inputAmount * 10 ** dec)).toString();
     const d = await g.checkSwap({ inputMint, outputMint, amount, slippageBps, agentNote: 'solana-agent-kit guardedTrade' });
     if (d.verdict !== 'ALLOW') return { executed: false, decision: compactDecision(d) };
-    const trade = agent.methods?.trade;
-    if (typeof trade !== 'function') return { executed: false, decision: compactDecision(d), error: 'agent has no trade method (add @solana-agent-kit/plugin-token)' };
-    const signature = await trade(agent, outputMint, inputAmount, inputMint, slippageBps);
-    return { executed: true, signature, decision: compactDecision(d) };
+    // Bind execution to the checked quote: re-hash it and refuse if it is not byte-for-byte the one decided on.
+    if (!d.quote || !d.quoteHash || (await quoteHash(d.quote)) !== d.quoteHash) return { executed: false, decision: compactDecision(d), error: 'checked quote missing or hash mismatch' };
+    const signature = await execute(agent, d.quote);
+    return { executed: true, signature, quoteHash: d.quoteHash, decision: compactDecision(d) };
   };
 
   const actions: ActionLike[] = [
@@ -87,7 +114,7 @@ export function createTradeGuardPlugin(getGuard?: () => TradeGuard | Promise<Tra
     {
       name: 'TRADEGUARD_GUARDED_TRADE',
       similes: ['safe swap', 'guarded trade', 'swap if safe'],
-      description: 'Run TradeGuard and, only if the verdict is ALLOW, execute the swap with the token plugin\'s trade method.',
+      description: 'Run TradeGuard and, only if the verdict is ALLOW, execute exactly the checked Jupiter quote (bound by its quoteHash) with the agent wallet.',
       examples: [[{ input: { outputMint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', inputAmount: 1 }, output: { executed: true }, explanation: 'Swap 1 SOL to USDC after an ALLOW.' }]],
       schema: z.object({ outputMint: mint, inputAmount: z.number().positive(), inputMint: mint.optional(), slippageBps: z.number().int().min(0).max(10_000).optional() }),
       handler: async (agent, i) => guardedTrade(agent, i.outputMint, i.inputAmount, i.inputMint ?? WSOL, i.slippageBps ?? 50),

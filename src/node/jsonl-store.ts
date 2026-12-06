@@ -1,16 +1,31 @@
 import { appendFile, mkdir, readFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import type { Decision } from '../core/types.js';
-import type { DecisionStore } from '../core/store.js';
+import { GENESIS, seal, type DecisionStore } from '../core/store.js';
 
-/** Append-only JSONL decision log: one decision per line, never rewritten, easy to grep and audit. */
+/**
+ * Append-only JSONL decision log: one decision per line, never rewritten. Each record carries `prevHash` and `hash`
+ * (SHA-256 chain), so edits or deletions of earlier lines are detectable with `npm run verify-log`.
+ * This makes tampering evident to someone who kept a later hash; it is not a defense against an attacker who
+ * rewrites the whole file.
+ */
 export class JsonlStore implements DecisionStore {
+  private lastHash: string | null = null;
+  private queue: Promise<unknown> = Promise.resolve();
   constructor(readonly path: string) {}
-  async append(d: Decision) {
-    await mkdir(dirname(this.path), { recursive: true });
-    await appendFile(this.path, JSON.stringify(d) + '\n', 'utf8');
+  append(d: Decision) {
+    const run = async () => {
+      if (this.lastHash == null) this.lastHash = (await this.all()).at(-1)?.hash ?? GENESIS;
+      await seal(d, this.lastHash);
+      await mkdir(dirname(this.path), { recursive: true });
+      await appendFile(this.path, JSON.stringify(d) + '\n', 'utf8');
+      this.lastHash = d.hash!;
+    };
+    const p = this.queue.then(run);
+    this.queue = p.catch(() => undefined);
+    return p;
   }
-  private async all(): Promise<Decision[]> {
+  async all(): Promise<Decision[]> {
     let text = '';
     try {
       text = await readFile(this.path, 'utf8');

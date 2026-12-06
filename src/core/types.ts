@@ -41,8 +41,11 @@ export interface MintState {
   program: 'spl-token' | 'spl-token-2022' | 'other';
   decimals: number;
   supply: string;
-  mintAuthority: string | null;
-  freezeAuthority: string | null;
+  /** null = revoked; undefined = unknown (the source did not report it). */
+  mintAuthority: string | null | undefined;
+  freezeAuthority: string | null | undefined;
+  /** Where this state came from: the mint account via Solana RPC, or Jupiter's token API (fallback). */
+  source?: 'rpc' | 'jupiter';
   /** Token-2022 extensions by name with their parsed state. */
   extensions: Record<string, any>;
   /** false when the state came from a fallback source that does not expose Token-2022 extensions. */
@@ -76,6 +79,9 @@ export interface PoolCG {
   reserveUsd: number;
   volumeH24Usd: number;
   txH24: number;
+  /** Trades in the last 15 min / 1 h: freshness signal for the pool's price. */
+  txM15: number;
+  txH1: number;
   uniqueTradersH24: number;
   createdAt: string | null;
   basePriceUsd: number | null;
@@ -138,6 +144,12 @@ export interface Decision {
   sources: SourceRef[];
   policy: { name: string; hash: string };
   route?: { labels: string[]; pools: string[]; contextSlot: number | null };
+  /** The exact quote that was checked and its SHA-256 (canonical JSON). Execute this quote, nothing else. */
+  quote?: JupiterQuote;
+  quoteHash?: string;
+  /** Hash chain over the decision log (local JSONL / memory): hash of the previous record and of this one. */
+  prevHash?: string;
+  hash?: string;
   durationMs: number;
   version: string;
 }

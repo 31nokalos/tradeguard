@@ -4,9 +4,10 @@ import { DEFAULT_POLICY, parsePolicy, policyHash } from '../../src/core/policy.j
 import type { Check, MintState } from '../../src/core/types.js';
 
 const mintState = (over: Partial<MintState> = {}): MintState => ({ mint: 'M', program: 'spl-token', decimals: 6, supply: '1', mintAuthority: null, freezeAuthority: null, extensions: {}, ...over });
+const cgInfo = (over: Record<string, unknown> = {}): any => ({ symbol: 'TST', name: 'Test', mintAuthority: 'no', freezeAuthority: 'no', isHoneypot: 'unknown', gtScore: 50, gtVerified: false, top10HolderPct: 20, holderCount: 1000, holdersUpdatedAt: null, coingeckoCoinId: null, ...over });
 const facts = (over: Partial<TokenFacts> = {}): TokenFacts => ({
   side: 'out', role: 'buy', mint: 'Mint1111111111111111111111111111111111111', symbol: 'TST', trusted: false,
-  mintState: mintState(), mintSrc: ['s1'], info: null, infoSrc: [], market: null, marketSrc: [],
+  mintState: mintState(), mintSrc: ['s1'], info: cgInfo(), infoSrc: ['s3'], market: null, marketSrc: [], poolPriceUsd: 1,
   liquidity: { mint: 'M', healthyPools: 1, excludedPools: 0, routableLiquidityUsd: 1e6, deepestPool: null, oldestPoolCreatedAt: '2026-01-01T00:00:00Z', healthyVolumeH24Usd: 1e6, excluded: [] },
   poolsSrc: ['s2'], now: new Date('2026-12-06T00:00:00Z'), ...over,
 });
@@ -58,7 +59,7 @@ describe('token checks and verdict', () => {
   });
 
   it('missing on-chain data is never silently allowed', () => {
-    const cs = tokenChecks(facts({ mintState: null, liquidity: null }), DEFAULT_POLICY);
+    const cs = tokenChecks(facts({ mintState: null, liquidity: null, info: null }), DEFAULT_POLICY);
     expect(status(cs, 'out.mint_authority')).toBe('unknown');
     expect(decide(cs, DEFAULT_POLICY).verdict).toBe('WARN');
     const strict = parsePolicy({ onMissingData: 'block' });

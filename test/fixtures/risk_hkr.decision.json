@@ -1,7 +1,7 @@
 {
- "id": "tg_20261206143357_7eq3",
+ "id": "tg_20261206143348_sssjbvkd34",
  "kind": "token_risk",
- "createdAt": "2026-12-06T14:33:57.845Z",
+ "createdAt": "2026-12-06T14:33:48.858Z",
  "verdict": "WARN",
  "reasons": [
   "WARN Routable liquidity (HKR) = 22529 USD: $22.5k across 1 healthy pool(s); 5 excluded (wash-trade pattern, < $1k, or price outlier). Deepest: HKR / SOL on pumpswap ($22.5k)."
@@ -16,21 +16,22 @@
    "decimals": 6,
    "trusted": false,
    "priceUsd": {
-    "value": 0.00011701238,
+    "value": 0.00011580303,
     "unit": "USD",
     "sources": [
-     "s2"
+     "s3"
     ]
    }
   }
  },
  "summary": {
   "price_usd": {
-   "value": 0.00011701238,
+   "value": 0.00011580303,
    "unit": "USD",
    "sources": [
-    "s2"
-   ]
+    "s3"
+   ],
+   "formula": "healthy-pool median"
   },
   "liquidity_usd": {
    "value": 22529,
@@ -91,7 +92,7 @@
     ]
    },
    "threshold": "mint_authority in blockFlags",
-   "detail": "Revoked on-chain (null). CoinGecko: no."
+   "detail": "Not set (null) per the on-chain mint account. CoinGecko: no."
   },
   {
    "id": "out.freeze_authority",
@@ -106,7 +107,7 @@
     ]
    },
    "threshold": "freeze_authority in blockFlags",
-   "detail": "Revoked on-chain (null). CoinGecko: no."
+   "detail": "Not set (null) per the on-chain mint account. CoinGecko: no."
   },
   {
    "id": "out.honeypot",
@@ -133,6 +134,23 @@
     ]
    },
    "detail": "Token-2022 with extensions: metadataPointer, tokenMetadata."
+  },
+  {
+   "id": "out.usd_price",
+   "side": "out",
+   "label": "USD price (HKR)",
+   "status": "info",
+   "value": {
+    "value": 0.00011580303,
+    "sources": [
+     "s3",
+     "s2"
+    ],
+    "unit": "USD",
+    "formula": "liquidity-weighted median of healthy pools; token_price as cross-check"
+   },
+   "threshold": "token_price within 300 bps of the pool median",
+   "detail": "CoinGecko token_price $0.0001170 is 104.4 bps off the healthy-pool median $0.0001158 (lagging aggregate); the pool median is used."
   },
   {
    "id": "out.liquidity",
@@ -218,7 +236,7 @@
    "id": "s1",
    "provider": "solana-rpc",
    "endpoint": "RPC getMultipleAccounts [\"5DLMQuAJdQp4sWvPoNqNqLx8uEjWcFBaTLxLDRCBpump\"] @ solana-rpc.publicnode.com",
-   "fetchedAt": "2026-12-06T14:33:48.925Z",
+   "fetchedAt": "2026-12-06T14:33:48.858Z",
    "cached": false,
    "status": 200
   },
@@ -226,7 +244,7 @@
    "id": "s2",
    "provider": "coingecko",
    "endpoint": "GET https://api.coingecko.com/api/v3/onchain/simple/networks/solana/token_price/5DLMQuAJdQp4sWvPoNqNqLx8uEjWcFBaTLxLDRCBpump?include_market_cap=true&include_24hr_vol=true&include_total_reserve_in_usd=true",
-   "fetchedAt": "2026-12-06T14:33:52.082Z",
+   "fetchedAt": "2026-12-06T14:33:48.858Z",
    "cached": false,
    "status": 200
   },
@@ -234,7 +252,7 @@
    "id": "s3",
    "provider": "coingecko",
    "endpoint": "GET https://api.coingecko.com/api/v3/onchain/networks/solana/tokens/5DLMQuAJdQp4sWvPoNqNqLx8uEjWcFBaTLxLDRCBpump/pools?include=base_token,quote_token",
-   "fetchedAt": "2026-12-06T14:33:54.855Z",
+   "fetchedAt": "2026-12-06T14:33:48.858Z",
    "cached": false,
    "status": 200
   },
@@ -242,15 +260,17 @@
    "id": "s4",
    "provider": "coingecko",
    "endpoint": "GET https://api.coingecko.com/api/v3/onchain/networks/solana/tokens/5DLMQuAJdQp4sWvPoNqNqLx8uEjWcFBaTLxLDRCBpump/info",
-   "fetchedAt": "2026-12-06T14:33:57.845Z",
+   "fetchedAt": "2026-12-06T14:33:48.858Z",
    "cached": false,
    "status": 200
   }
  ],
  "policy": {
   "name": "default",
-  "hash": "4206a6c0"
+  "hash": "83f7e7e1"
  },
- "durationMs": 8988,
- "version": "0.1.0"
+ "durationMs": 0,
+ "version": "0.1.0",
+ "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+ "hash": "347cfa1a6cfe627853958a122053b54dd1da659ab19b92164b6670c6838965c5"
 }

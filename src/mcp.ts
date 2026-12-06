@@ -19,10 +19,12 @@ export function compactDecision(d: Decision) {
     numbers: values(d.summary),
     checks: d.checks.map((c) => ({ id: c.id, status: c.status, value: c.value.value, unit: c.value.unit, threshold: c.threshold, sources: c.value.sources })),
     route: d.route,
+    // The exact quote this verdict is about. Execute this quote (same quoteHash) and nothing else.
+    ...(d.quote ? { quote: d.quote, quoteHash: d.quoteHash } : {}),
     sources: d.sources.map((s) => ({ id: s.id, endpoint: s.endpoint, fetchedAt: s.fetchedAt, status: s.status, cached: s.cached, ...(s.error ? { error: s.error } : {}) })),
     policy: d.policy,
     attribution: 'Market data by CoinGecko API (https://www.coingecko.com/en/api)',
-    next: d.verdict === 'ALLOW' ? 'You may execute this exact swap.' : d.verdict === 'WARN' ? 'Do not execute as is: reduce size, change the pair, or ask the human. Call explain_decision for details.' : 'Do not execute. Call explain_decision for the full reasoning.',
+    next: d.verdict === 'ALLOW' ? 'You may execute exactly the returned quote (quoteHash). A new or modified quote needs a new check_swap.' : d.verdict === 'WARN' ? 'Do not execute as is: reduce size, change the pair, or ask the human. Call explain_decision for details.' : 'Do not execute. Call explain_decision for the full reasoning.',
   };
 }
 
@@ -36,6 +38,7 @@ export function createMcpServer(guard: TradeGuard): McpServer {
       instructions:
         'TradeGuard is a pre-trade guard for Solana swaps. Call check_swap BEFORE every swap and only execute when the verdict is ALLOW. ' +
         'WARN means do not execute unchanged (reduce size or ask the human); BLOCK means never execute. ' +
+        'An ALLOW covers only the exact quote returned with it (quoteHash): execute that quote, or pass your own quote to check_swap and execute that same quote. ' +
         'Every number in a result carries a source id [sN] that maps to an upstream endpoint and timestamp. The policy is set by the human and cannot be changed through these tools.',
     },
   );

@@ -1,10 +1,10 @@
 {
- "id": "tg_20261206143348_tl83",
+ "id": "tg_20261206143339_x3b4q4putj",
  "kind": "token_risk",
- "createdAt": "2026-12-06T14:33:48.857Z",
+ "createdAt": "2026-12-06T14:33:39.924Z",
  "verdict": "BLOCK",
  "reasons": [
-  "BLOCK Mint authority (STRK) = FvULawNPGBbuwYus74ECaQoV1oH9Tk6XPN7VPN51NYds: Still set to FvULawNPGBbuwYus74ECaQoV1oH9Tk6XPN7VPN51NYds: new supply can be minted. CoinGecko: unknown."
+  "BLOCK Mint authority (STRK) = FvULawNPGBbuwYus74ECaQoV1oH9Tk6XPN7VPN51NYds: Still set to FvULawNPGBbuwYus74ECaQoV1oH9Tk6XPN7VPN51NYds (per the on-chain mint account): new supply can be minted. CoinGecko: unknown."
  ],
  "request": {
   "mint": "HsRpHQn6VbyMs5b5j5SV6xQ2VvpvvCCzu19GjytVSCoz"
@@ -16,21 +16,22 @@
    "decimals": 9,
    "trusted": false,
    "priceUsd": {
-    "value": 0.067251314,
+    "value": 0.066892555,
     "unit": "USD",
     "sources": [
-     "s2"
+     "s3"
     ]
    }
   }
  },
  "summary": {
   "price_usd": {
-   "value": 0.067251314,
+   "value": 0.066892555,
    "unit": "USD",
    "sources": [
-    "s2"
-   ]
+    "s3"
+   ],
+   "formula": "healthy-pool median"
   },
   "liquidity_usd": {
    "value": 618004,
@@ -91,7 +92,7 @@
     ]
    },
    "threshold": "mint_authority in blockFlags",
-   "detail": "Still set to FvULawNPGBbuwYus74ECaQoV1oH9Tk6XPN7VPN51NYds: new supply can be minted. CoinGecko: unknown."
+   "detail": "Still set to FvULawNPGBbuwYus74ECaQoV1oH9Tk6XPN7VPN51NYds (per the on-chain mint account): new supply can be minted. CoinGecko: unknown."
   },
   {
    "id": "out.freeze_authority",
@@ -106,7 +107,7 @@
     ]
    },
    "threshold": "freeze_authority in blockFlags",
-   "detail": "Revoked on-chain (null). CoinGecko: unknown."
+   "detail": "Not set (null) per the on-chain mint account. CoinGecko: unknown."
   },
   {
    "id": "out.honeypot",
@@ -133,6 +134,23 @@
     ]
    },
    "detail": "Classic SPL Token (no extensions)."
+  },
+  {
+   "id": "out.usd_price",
+   "side": "out",
+   "label": "USD price (STRK)",
+   "status": "pass",
+   "value": {
+    "value": 0.066892555,
+    "sources": [
+     "s3",
+     "s2"
+    ],
+    "unit": "USD",
+    "formula": "liquidity-weighted median of healthy pools; token_price as cross-check"
+   },
+   "threshold": "token_price within 300 bps of the pool median",
+   "detail": "Pool median $0.06689 and CoinGecko token_price $0.06725 agree (53.6 bps apart)."
   },
   {
    "id": "out.liquidity",
@@ -218,7 +236,7 @@
    "id": "s1",
    "provider": "solana-rpc",
    "endpoint": "RPC getMultipleAccounts [\"HsRpHQn6VbyMs5b5j5SV6xQ2VvpvvCCzu19GjytVSCoz\"] @ solana-rpc.publicnode.com",
-   "fetchedAt": "2026-12-06T14:33:40.001Z",
+   "fetchedAt": "2026-12-06T14:33:39.924Z",
    "cached": false,
    "status": 200
   },
@@ -226,7 +244,7 @@
    "id": "s2",
    "provider": "coingecko",
    "endpoint": "GET https://api.coingecko.com/api/v3/onchain/simple/networks/solana/token_price/HsRpHQn6VbyMs5b5j5SV6xQ2VvpvvCCzu19GjytVSCoz?include_market_cap=true&include_24hr_vol=true&include_total_reserve_in_usd=true",
-   "fetchedAt": "2026-12-06T14:33:43.153Z",
+   "fetchedAt": "2026-12-06T14:33:39.924Z",
    "cached": false,
    "status": 200
   },
@@ -234,7 +252,7 @@
    "id": "s3",
    "provider": "coingecko",
    "endpoint": "GET https://api.coingecko.com/api/v3/onchain/networks/solana/tokens/HsRpHQn6VbyMs5b5j5SV6xQ2VvpvvCCzu19GjytVSCoz/pools?include=base_token,quote_token",
-   "fetchedAt": "2026-12-06T14:33:45.851Z",
+   "fetchedAt": "2026-12-06T14:33:39.924Z",
    "cached": false,
    "status": 200
   },
@@ -242,15 +260,17 @@
    "id": "s4",
    "provider": "coingecko",
    "endpoint": "GET https://api.coingecko.com/api/v3/onchain/networks/solana/tokens/HsRpHQn6VbyMs5b5j5SV6xQ2VvpvvCCzu19GjytVSCoz/info",
-   "fetchedAt": "2026-12-06T14:33:48.857Z",
+   "fetchedAt": "2026-12-06T14:33:39.924Z",
    "cached": false,
    "status": 200
   }
  ],
  "policy": {
   "name": "default",
-  "hash": "4206a6c0"
+  "hash": "83f7e7e1"
  },
- "durationMs": 8933,
- "version": "0.1.0"
+ "durationMs": 0,
+ "version": "0.1.0",
+ "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+ "hash": "bb9bda70487c98fce916ec1fbaa7cb3e370d3d626e5802ecbedb186efb3db94b"
 }

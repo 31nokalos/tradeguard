@@ -14,7 +14,7 @@ TradeGuard is an MCP server (`tradeguard`) with five read-only tools. It never s
    - `amount` in **base units** of the input token (1 SOL = `1000000000`, 1 USDC = `1000000`)
    - `slippageBps` you will use; optionally `quote` (the Jupiter `/swap/v1/quote` response you will execute) and a short `agentNote` saying why.
 2. Act on the verdict:
-   - **ALLOW** → you may execute exactly that swap (same mints, amount, slippage, ideally the same quote).
+   - **ALLOW** → you may execute **exactly the quote returned with it** (`quote`, identified by `quoteHash`), or, if you passed your own `quote`, exactly that one. Do not fetch a new quote after the check: a new or modified quote needs a new `check_swap`. If you supply a quote, its `slippageBps` must equal the request's, or the result is BLOCK.
    - **WARN** → do not execute unchanged. If every failing check is `price_impact` or `price_deviation`, shrink the order (e.g. ÷4) and call `check_swap` again. Otherwise stop and ask the human, quoting the decision id.
    - **BLOCK** → never execute. Do not retry the same token with a smaller size when the failing check is about the token (`*.mint_authority`, `*.freeze_authority`, `*.honeypot`, `*.permanent_delegate`, `*.liquidity`, …).
 3. When you report to the human, cite the decision id and the numbers with their source ids (`[s3]`). Use `explain_decision(id)` for the full evidence. Never restate a number TradeGuard did not return.
@@ -36,6 +36,8 @@ BLOCK: USDC → STRK (decision tg_20261206143009_nxnz) — BLOCK Mint authority 
 ```
 
 - `deviation_bps` > 0: the quote gives you less than the market (pool fees + impact + any mispricing). Negative beyond −100 bps is also suspicious (stale data).
-- `NO DATA` reasons mean a source was unreachable; TradeGuard never returns ALLOW on missing data.
+- `worst_case_deviation_bps`: the same, at the quote's minimum output after slippage (`otherAmountThreshold`).
+- `quoteHash`: SHA-256 of the canonical JSON of the checked quote. The Solana Agent Kit plugin re-hashes the quote before executing it.
+- `NO DATA` reasons mean a source was unreachable or its data was stale or inconsistent; TradeGuard never returns ALLOW on missing data.
 
 Market data by CoinGecko API (https://www.coingecko.com/en/api).

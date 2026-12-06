@@ -1,11 +1,12 @@
 {
- "id": "tg_20261206143307_or54",
+ "id": "tg_20261206143258_2kpz2xfewa",
  "kind": "check_swap",
- "createdAt": "2026-12-06T14:33:07.186Z",
+ "createdAt": "2026-12-06T14:32:58.507Z",
  "verdict": "BLOCK",
  "reasons": [
-  "BLOCK Quote vs CoinGecko market price = 1952.2 bps: Quote gives 1952.2 bps less than the market (HKR / SOL on pumpswap (5paZAEGK9gM9PzhCkXMrc8oEXAvj3HgpoCL9o46R6hDT, $22.5k liquidity)), ≈ $579.68 on $3.0k; includes pool fees and price impact.",
-  "BLOCK Price impact = 2199.6 bps: Jupiter: 2199.6 bps; liquidity estimate ($3.0k into $22.5k of HKR liquidity): 2118.7 bps.",
+  "BLOCK Quote vs CoinGecko market price = 1952.2 bps: Quote gives 1952.2 bps less than the market (HKR / SOL on pumpswap (5paZAEGK9gM9PzhCkXMrc8oEXAvj3HgpoCL9o46R6hDT, $22.5k liquidity)), ≈ $585.87 on $3.0k; includes pool fees and price impact.",
+  "BLOCK Worst-case fill vs market (after slippage) = 2032.7 bps: If the swap fills at the quote's minimum output it gets 2032.7 bps less than the market.",
+  "BLOCK Price impact = 2199.6 bps: Jupiter: 2199.6 bps; liquidity estimate ($3.0k into $22.5k of HKR liquidity): 2128.2 bps.",
   "WARN Routable liquidity (HKR) = 22529 USD: $22.5k across 1 healthy pool(s); 5 excluded (wash-trade pattern, < $1k, or price outlier). Deepest: HKR / SOL on pumpswap ($22.5k)."
  ],
  "request": {
@@ -22,10 +23,10 @@
    "decimals": 9,
    "trusted": true,
    "priceUsd": {
-    "value": 60.564643,
+    "value": 60.909231,
     "unit": "USD",
     "sources": [
-     "s3"
+     "s4"
     ]
    }
   },
@@ -35,10 +36,10 @@
    "decimals": 6,
    "trusted": false,
    "priceUsd": {
-    "value": 0.00011457882,
+    "value": 0.00011580303,
     "unit": "USD",
     "sources": [
-     "s3"
+     "s5"
     ]
    }
   }
@@ -53,12 +54,13 @@
    "formula": "amount / 10^decimals (decimals from the mint account)"
   },
   "value_in_usd": {
-   "value": 3028.23,
+   "value": 3045.46,
    "unit": "USD",
    "sources": [
-    "s3",
+    "s4",
     "s2"
-   ]
+   ],
+   "formula": "amount_in × price_in_usd"
   },
   "quote_out": {
    "value": 20855991,
@@ -67,6 +69,15 @@
     "s1",
     "s2"
    ]
+  },
+  "min_out": {
+   "value": 20647432,
+   "unit": "HKR",
+   "sources": [
+    "s1",
+    "s2"
+   ],
+   "formula": "quote otherAmountThreshold (after slippage)"
   },
   "reference": {
    "value": "pair_pool",
@@ -104,18 +115,20 @@
    "formula": "amount_in × market_rate"
   },
   "price_in_usd": {
-   "value": 60.564643,
+   "value": 60.909231,
    "unit": "USD",
    "sources": [
-    "s3"
-   ]
+    "s4"
+   ],
+   "formula": "healthy-pool median"
   },
   "price_out_usd": {
-   "value": 0.00011457882,
+   "value": 0.00011580303,
    "unit": "USD",
    "sources": [
-    "s3"
-   ]
+    "s5"
+   ],
+   "formula": "healthy-pool median"
   },
   "deviation_bps": {
    "value": 1952.2,
@@ -127,22 +140,33 @@
    ],
    "formula": "(market_out − quote_out) / market_out × 10⁴"
   },
-  "usd_cross_deviation_bps": {
-   "value": 2108.7,
+  "worst_case_deviation_bps": {
+   "value": 2032.7,
    "unit": "bps",
    "sources": [
     "s1",
-    "s3",
+    "s5",
     "s2"
+   ],
+   "formula": "(market_out − min_out) / market_out × 10⁴"
+  },
+  "usd_cross_deviation_bps": {
+   "value": 2069.6,
+   "unit": "bps",
+   "sources": [
+    "s1",
+    "s2",
+    "s4",
+    "s5"
    ],
    "formula": "same, against price_usd(in) / price_usd(out)"
   },
   "cost_vs_market_usd": {
-   "value": 579.6764,
+   "value": 585.87,
    "unit": "USD",
    "sources": [
     "s1",
-    "s3",
+    "s5",
     "s5",
     "s2"
    ],
@@ -156,12 +180,12 @@
    ]
   },
   "estimated_impact_bps": {
-   "value": 2118.7,
+   "value": 2128.2,
    "unit": "bps",
    "sources": [
     "s4",
     "s5",
-    "s3"
+    "s4"
    ],
    "formula": "x / (L/2 + x)"
   },
@@ -184,6 +208,13 @@
    "sources": [
     "s5"
    ]
+  },
+  "quote_hash": {
+   "value": "06a663490017a29cf14f381eb8a039aacedaae25d8fab1cbb36260bfa11261fa",
+   "sources": [
+    "s1"
+   ],
+   "formula": "sha256(canonical JSON of the checked quote)"
   }
  },
  "checks": [
@@ -216,26 +247,61 @@
     "formula": "(market_rate − quote_rate) / market_rate × 10⁴; market_rate from the pool's native price"
    },
    "threshold": "warn > 100 bps, block > 300 bps (or better than market by > 100 bps: stale data)",
-   "detail": "Quote gives 1952.2 bps less than the market (HKR / SOL on pumpswap (5paZAEGK9gM9PzhCkXMrc8oEXAvj3HgpoCL9o46R6hDT, $22.5k liquidity)), ≈ $579.68 on $3.0k; includes pool fees and price impact."
+   "detail": "Quote gives 1952.2 bps less than the market (HKR / SOL on pumpswap (5paZAEGK9gM9PzhCkXMrc8oEXAvj3HgpoCL9o46R6hDT, $22.5k liquidity)), ≈ $585.87 on $3.0k; includes pool fees and price impact."
+  },
+  {
+   "id": "worst_case_deviation",
+   "side": "pair",
+   "label": "Worst-case fill vs market (after slippage)",
+   "status": "block",
+   "value": {
+    "value": 2032.7,
+    "sources": [
+     "s1",
+     "s5",
+     "s2"
+    ],
+    "unit": "bps",
+    "formula": "(market_rate − otherAmountThreshold / amount_in) / market_rate × 10⁴"
+   },
+   "threshold": "warn > 300 bps, block > 500 bps",
+   "detail": "If the swap fills at the quote's minimum output it gets 2032.7 bps less than the market."
+  },
+  {
+   "id": "reference_freshness",
+   "side": "pair",
+   "label": "Reference price freshness",
+   "status": "pass",
+   "value": {
+    "value": 84,
+    "sources": [
+     "s5",
+     "s2"
+    ],
+    "unit": "trades in 15 min",
+    "formula": "reference pool transactions.m15 (buys + sells)"
+   },
+   "threshold": "≥ 1 trade in the last 15 min",
+   "detail": "84 trades in the last 15 minutes."
   },
   {
    "id": "reference_agreement",
    "side": "pair",
-   "label": "Pool price vs CoinGecko token prices",
+   "label": "Pair pool vs USD cross rate",
    "status": "info",
    "value": {
-    "value": -194.5,
+    "value": -145.8,
     "sources": [
      "s5",
      "s2",
-     "s3",
-     "s2"
+     "s4",
+     "s5"
     ],
     "unit": "bps",
     "formula": "(pool_rate − usd_cross_rate) / usd_cross_rate × 10⁴"
    },
-   "threshold": "warn if |gap| > 600 bps",
-   "detail": "Against CoinGecko's USD token prices the quote deviates 2108.7 bps."
+   "threshold": "warn if |gap| > 300 bps (policy maxDeviationBps)",
+   "detail": "Against the tokens' USD prices the quote deviates 2069.6 bps."
   },
   {
    "id": "price_impact",
@@ -248,13 +314,13 @@
      "s1",
      "s4",
      "s5",
-     "s3"
+     "s4"
     ],
     "unit": "bps",
     "formula": "max(Jupiter priceImpactPct, x / (L/2 + x)) with x = trade USD, L = routable liquidity of the thinner token"
    },
    "threshold": "warn > 100 bps, block > 500 bps",
-   "detail": "Jupiter: 2199.6 bps; liquidity estimate ($3.0k into $22.5k of HKR liquidity): 2118.7 bps."
+   "detail": "Jupiter: 2199.6 bps; liquidity estimate ($3.0k into $22.5k of HKR liquidity): 2128.2 bps."
   },
   {
    "id": "slippage_setting",
@@ -282,7 +348,7 @@
     ]
    },
    "threshold": "mint_authority in blockFlags",
-   "detail": "Revoked on-chain (null). CoinGecko: n/a."
+   "detail": "Not set (null) per the on-chain mint account. CoinGecko: n/a."
   },
   {
    "id": "in.freeze_authority",
@@ -296,7 +362,7 @@
     ]
    },
    "threshold": "freeze_authority in blockFlags",
-   "detail": "Revoked on-chain (null). CoinGecko: n/a."
+   "detail": "Not set (null) per the on-chain mint account. CoinGecko: n/a."
   },
   {
    "id": "in.honeypot",
@@ -307,7 +373,7 @@
     "value": "n/a",
     "sources": []
    },
-   "detail": "CoinGecko has no honeypot verdict for this token (common; not counted)."
+   "detail": "Trusted mint: not checked."
   },
   {
    "id": "in.token_program",
@@ -321,6 +387,23 @@
     ]
    },
    "detail": "Classic SPL Token (no extensions)."
+  },
+  {
+   "id": "in.usd_price",
+   "side": "in",
+   "label": "USD price (SOL)",
+   "status": "pass",
+   "value": {
+    "value": 60.909231,
+    "sources": [
+     "s4",
+     "s3"
+    ],
+    "unit": "USD",
+    "formula": "liquidity-weighted median of healthy pools; token_price as cross-check"
+   },
+   "threshold": "token_price within 300 bps of the pool median",
+   "detail": "Pool median $60.9092 and CoinGecko token_price $60.5646 agree (56.6 bps apart)."
   },
   {
    "id": "in.liquidity",
@@ -360,7 +443,7 @@
    "label": "Market age (SOL)",
    "status": "pass",
    "value": {
-    "value": 5270.6,
+    "value": 5270.5,
     "sources": [
      "s4"
     ],
@@ -383,7 +466,7 @@
     ]
    },
    "threshold": "mint_authority in blockFlags",
-   "detail": "Revoked on-chain (null). CoinGecko: no."
+   "detail": "Not set (null) per the on-chain mint account. CoinGecko: no."
   },
   {
    "id": "out.freeze_authority",
@@ -398,7 +481,7 @@
     ]
    },
    "threshold": "freeze_authority in blockFlags",
-   "detail": "Revoked on-chain (null). CoinGecko: no."
+   "detail": "Not set (null) per the on-chain mint account. CoinGecko: no."
   },
   {
    "id": "out.honeypot",
@@ -425,6 +508,23 @@
     ]
    },
    "detail": "Token-2022 with extensions: metadataPointer, tokenMetadata."
+  },
+  {
+   "id": "out.usd_price",
+   "side": "out",
+   "label": "USD price (HKR)",
+   "status": "info",
+   "value": {
+    "value": 0.00011580303,
+    "sources": [
+     "s5",
+     "s3"
+    ],
+    "unit": "USD",
+    "formula": "liquidity-weighted median of healthy pools; token_price as cross-check"
+   },
+   "threshold": "token_price within 300 bps of the pool median",
+   "detail": "CoinGecko token_price $0.0001146 is 105.7 bps off the healthy-pool median $0.0001158 (lagging aggregate); the pool median is used."
   },
   {
    "id": "out.liquidity",
@@ -510,7 +610,7 @@
    "id": "s1",
    "provider": "jupiter",
    "endpoint": "GET https://lite-api.jup.ag/swap/v1/quote?inputMint=So11111111111111111111111111111111111111112&outputMint=5DLMQuAJdQp4sWvPoNqNqLx8uEjWcFBaTLxLDRCBpump&amount=50000000000&slippageBps=100&restrictIntermediateTokens=true",
-   "fetchedAt": "2026-12-06T14:32:58.535Z",
+   "fetchedAt": "2026-12-06T14:32:58.507Z",
    "cached": false,
    "status": 200
   },
@@ -518,7 +618,7 @@
    "id": "s2",
    "provider": "solana-rpc",
    "endpoint": "RPC getMultipleAccounts [\"So11111111111111111111111111111111111111112\",\"5DLMQuAJdQp4sWvPoNqNqLx8uEjWcFBaTLxLDRCBpump\"] @ solana-rpc.publicnode.com",
-   "fetchedAt": "2026-12-06T14:32:58.538Z",
+   "fetchedAt": "2026-12-06T14:32:58.507Z",
    "cached": false,
    "status": 200
   },
@@ -526,7 +626,7 @@
    "id": "s3",
    "provider": "coingecko",
    "endpoint": "GET https://api.coingecko.com/api/v3/onchain/simple/networks/solana/token_price/5DLMQuAJdQp4sWvPoNqNqLx8uEjWcFBaTLxLDRCBpump,So11111111111111111111111111111111111111112?include_market_cap=true&include_24hr_vol=true&include_total_reserve_in_usd=true",
-   "fetchedAt": "2026-12-06T14:32:58.769Z",
+   "fetchedAt": "2026-12-06T14:32:58.507Z",
    "cached": false,
    "status": 200
   },
@@ -534,7 +634,7 @@
    "id": "s4",
    "provider": "coingecko",
    "endpoint": "GET https://api.coingecko.com/api/v3/onchain/networks/solana/tokens/So11111111111111111111111111111111111111112/pools?include=base_token,quote_token",
-   "fetchedAt": "2026-12-06T14:33:00.858Z",
+   "fetchedAt": "2026-12-06T14:32:58.507Z",
    "cached": false,
    "status": 200
   },
@@ -542,7 +642,7 @@
    "id": "s5",
    "provider": "coingecko",
    "endpoint": "GET https://api.coingecko.com/api/v3/onchain/networks/solana/tokens/5DLMQuAJdQp4sWvPoNqNqLx8uEjWcFBaTLxLDRCBpump/pools?include=base_token,quote_token",
-   "fetchedAt": "2026-12-06T14:33:04.135Z",
+   "fetchedAt": "2026-12-06T14:32:58.507Z",
    "cached": false,
    "status": 200
   },
@@ -550,14 +650,14 @@
    "id": "s6",
    "provider": "coingecko",
    "endpoint": "GET https://api.coingecko.com/api/v3/onchain/networks/solana/tokens/5DLMQuAJdQp4sWvPoNqNqLx8uEjWcFBaTLxLDRCBpump/info",
-   "fetchedAt": "2026-12-06T14:33:07.186Z",
+   "fetchedAt": "2026-12-06T14:32:58.507Z",
    "cached": false,
    "status": 200
   }
  ],
  "policy": {
   "name": "default",
-  "hash": "4206a6c0"
+  "hash": "83f7e7e1"
  },
  "route": {
   "labels": [
@@ -568,6 +668,50 @@
   ],
   "contextSlot": 478216614
  },
- "durationMs": 8679,
- "version": "0.1.0"
+ "quote": {
+  "inputMint": "So11111111111111111111111111111111111111112",
+  "inAmount": "50000000000",
+  "outputMint": "5DLMQuAJdQp4sWvPoNqNqLx8uEjWcFBaTLxLDRCBpump",
+  "outAmount": "20855991427862",
+  "otherAmountThreshold": "20647431513584",
+  "swapMode": "ExactIn",
+  "slippageBps": 100,
+  "platformFee": null,
+  "priceImpactPct": "0.2199642484459246482120823494",
+  "routePlan": [
+   {
+    "swapInfo": {
+     "ammKey": "5paZAEGK9gM9PzhCkXMrc8oEXAvj3HgpoCL9o46R6hDT",
+     "label": "Pump.fun Amm",
+     "inputMint": "So11111111111111111111111111111111111111112",
+     "outputMint": "5DLMQuAJdQp4sWvPoNqNqLx8uEjWcFBaTLxLDRCBpump",
+     "inAmount": "50000000000",
+     "outAmount": "20855991427862",
+     "updateContextSlot": "478216546"
+    },
+    "percent": 100,
+    "bps": null
+   }
+  ],
+  "contextSlot": 478216614,
+  "timeTaken": 0.000158073,
+  "swapUsdValue": "3046.2055256789750",
+  "mostReliableAmmsQuoteReport": {
+   "info": {
+    "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE": "Not used RG: FullLiquidIntermediate, contains ALT: true",
+    "5paZAEGK9gM9PzhCkXMrc8oEXAvj3HgpoCL9o46R6hDT": "20855991427862"
+   }
+  },
+  "longtailMarketQuoteReport": null,
+  "useIncurredSlippageForQuoting": null,
+  "useRewards": null,
+  "loadedLongtailToken": false,
+  "instructionVersion": null,
+  "transactionVersion": 0
+ },
+ "quoteHash": "06a663490017a29cf14f381eb8a039aacedaae25d8fab1cbb36260bfa11261fa",
+ "durationMs": 3,
+ "version": "0.1.0",
+ "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+ "hash": "7021173a797053cfad74c207cdf46f25ede7d587e04e91e1fd46a821dc86b2ea"
 }

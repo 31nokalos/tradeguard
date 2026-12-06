@@ -4,6 +4,7 @@ import { createMcpServer, compactDecision } from './mcp.js';
 import { policyHash } from './core/policy.js';
 import { explainDecision } from './core/explain.js';
 import { VERSION, type TradeGuard } from './guard.js';
+import type { Decision } from './core/types.js';
 
 const json = (x: unknown, status = 200) =>
   new Response(JSON.stringify(x, null, 1), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' } });
@@ -11,6 +12,14 @@ const json = (x: unknown, status = 200) =>
 export interface ApiOptions {
   runtime: 'node' | 'worker';
   cgStats?: () => unknown;
+  /** Public deployments: strip agent notes (free text from the calling agent) from log responses. */
+  redactNotes?: boolean;
+}
+
+function redact(d: Decision, on: boolean | undefined): Decision {
+  if (!on || !('agentNote' in (d.request as any))) return d;
+  const { agentNote: _n, ...request } = d.request as any;
+  return { ...d, request: { ...request, agentNote: '[redacted on the public demo]' } };
 }
 
 /** Returns a Response for /mcp and /api/* paths, or null if the path is not handled here. */
@@ -36,14 +45,17 @@ export async function handleApi(request: Request, guard: TradeGuard, opts: ApiOp
   if (p === '/api/health') return json({ ok: true, version: VERSION, runtime: opts.runtime, coingecko: opts.cgStats?.() ?? null });
   if (p === '/api/policy') return json({ hash: policyHash(guard.policy), policy: guard.policy });
   if (p === '/api/decisions') {
-    const limit = Math.min(200, Math.max(1, Number(url.searchParams.get('limit') ?? 50)));
-    return json(await guard.store.recent(limit));
+    const raw = url.searchParams.get('limit') ?? '50';
+    if (!/^\d{1,4}$/.test(raw) || Number(raw) < 1) return json({ error: 'limit must be an integer 1..200' }, 400);
+    const limit = Math.min(200, Number(raw));
+    return json((await guard.store.recent(limit)).map((d) => redact(d, opts.redactNotes)));
   }
   const m = p.match(/^\/api\/decisions\/(tg_\w+)(\/explain)?$/);
   if (m) {
     const d = await guard.store.get(m[1]);
     if (!d) return json({ error: 'not found' }, 404);
-    return m[2] ? new Response(explainDecision(d), { headers: { 'content-type': 'text/plain; charset=utf-8', 'access-control-allow-origin': '*' } }) : json(d);
+    const r = redact(d, opts.redactNotes);
+    return m[2] ? new Response(explainDecision(r), { headers: { 'content-type': 'text/plain; charset=utf-8', 'access-control-allow-origin': '*' } }) : json(r);
   }
   if (p === '/api/check_swap' && request.method === 'POST') {
     try {

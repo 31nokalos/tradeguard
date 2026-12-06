@@ -182,7 +182,7 @@ async function select(id) {
   $('#detail').innerHTML = `
     <div class="hero"><span class="v ${d.verdict}">${d.verdict}</span><span class="pair">${esc(pairOf(d))}</span>
       ${d.route ? `<span class="note">route: ${esc(d.route.labels.join(' → '))}</span>` : ''}</div>
-    <div class="meta">${esc(d.id)} · ${esc(d.createdAt)} · policy "${esc(d.policy.name)}" #${esc(d.policy.hash)} · ${d.durationMs} ms · ${d.sources.length} upstream responses</div>
+    <div class="meta">${esc(d.id)} · ${esc(d.createdAt)} · policy "${esc(d.policy.name)}" #${esc(d.policy.hash)} · ${d.durationMs} ms · ${d.sources.length} upstream responses${d.quoteHash ? ` · quote #${esc(d.quoteHash.slice(0, 12))}` : ""}${d.hash ? ` · chain #${esc(d.hash.slice(0, 12))}` : ""}</div>
     ${reasons ? `<ul class="reasons">${reasons}</ul>` : `<ul class="reasons"><li>Every check passed under the policy.</li></ul>`}
     <div class="kv">${kv}</div>
     <div class="tabs"><button data-t="checks" class="${tab === 'checks' ? 'on' : ''}">All ${d.checks.length} checks</button><button data-t="sources" class="${tab === 'sources' ? 'on' : ''}">Sources</button><button data-t="explain" class="${tab === 'explain' ? 'on' : ''}">explain_decision</button></div>
