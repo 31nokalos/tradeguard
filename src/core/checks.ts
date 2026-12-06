@@ -17,7 +17,7 @@ export const fmtUsd = (v: number | null | undefined): string => {
 export const fmtPx = (v: number): string => (v >= 1 ? `$${v.toFixed(4)}` : `$${v.toPrecision(4)}`);
 export const fmtBps = (v: number | null | undefined): string => (v == null || !Number.isFinite(v) ? 'n/a' : `${v.toFixed(1)} bps`);
 
-const fact = <T>(value: T | null, sources: string[], extra: Partial<Fact<T>> = {}): Fact<T> => ({ value, sources, ...extra });
+const fact = <T>(value: T | null, sources: string[], extra: Partial<Fact<T>> = {}): Fact<T> => ({ value, sources: [...new Set(sources)], ...extra });
 
 /** How a policy flag maps to a status for this trade direction. */
 function flagStatus(flag: FlagName, policy: Policy, role: Role, trusted: boolean): CheckStatus {

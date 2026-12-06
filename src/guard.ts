@@ -223,6 +223,7 @@ export class TradeGuard {
       liquidity_out_usd: { value: round(liqOut?.routableLiquidityUsd ?? null, 0), unit: 'USD', sources: ids(poolsOut) },
     };
     if (pp) summary.pair_pool = { value: `${pp.pool.name} ${pp.pool.dex} ${pp.pool.address}`, sources: pairSrc };
+    for (const f of Object.values(summary)) f.sources = [...new Set(f.sources)];
     if (qHash) summary.quote_hash = { value: qHash, sources: ids(quote), formula: 'sha256(canonical JSON of the checked quote)' };
 
     const d: Decision = {
